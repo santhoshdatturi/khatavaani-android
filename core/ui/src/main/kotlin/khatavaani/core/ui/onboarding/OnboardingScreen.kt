@@ -16,15 +16,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.AccountCircle
-import androidx.compose.material.icons.filled.Cloud
-import androidx.compose.material.icons.filled.Key
-import androidx.compose.material.icons.filled.PhoneAndroid
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
+import com.composables.icons.lucide.ArrowLeft
+import com.composables.icons.lucide.ArrowRight
+import com.composables.icons.lucide.CircleUser
+import com.composables.icons.lucide.Cloud
+import com.composables.icons.lucide.Eye
+import com.composables.icons.lucide.EyeOff
+import com.composables.icons.lucide.KeyRound
+import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Smartphone
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
@@ -151,13 +151,13 @@ private fun ModeSelectionStep(
       verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
       ModeOptionButton(
-        icon = Icons.Default.Cloud,
+        icon = Lucide.Cloud,
         title = "Cloud",
         description = "Managed cloud sync with your Khata Vaani account across devices.",
         onClick = { onSelectMode(AppMode.CLOUD) },
       )
       ModeOptionButton(
-        icon = Icons.Default.PhoneAndroid,
+        icon = Lucide.Smartphone,
         title = "Local",
         description = "On-device ledger with your own Gemini API key and Google Drive backup.",
         onClick = { onSelectMode(AppMode.LOCAL) },
@@ -212,7 +212,7 @@ private fun ModeOptionButton(
         )
       }
       Icon(
-        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+        imageVector = Lucide.ArrowRight,
         contentDescription = null,
         tint = KhataVaaniTheme.colors.mutedForeground,
         modifier = Modifier.size(18.dp),
@@ -253,7 +253,7 @@ private fun AuthStep(
           horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
           Icon(
-            Icons.Default.Key,
+            Lucide.KeyRound,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(22.dp),
@@ -293,7 +293,7 @@ private fun AuthStep(
         trailingIcon = {
           IconButton(onClick = { showSecret = !showSecret }) {
             Icon(
-              imageVector = if (showSecret) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+              imageVector = if (showSecret) Lucide.EyeOff else Lucide.Eye,
               contentDescription = "Toggle key visibility",
             )
           }
@@ -328,7 +328,7 @@ private fun AuthStep(
               horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
               Icon(
-                Icons.Default.Cloud,
+                Lucide.Cloud,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(22.dp),
@@ -452,7 +452,7 @@ private fun AuthStep(
                 .height(50.dp),
             ) {
               Icon(
-                imageVector = Icons.Default.AccountCircle,
+                imageVector = Lucide.CircleUser,
                 contentDescription = null,
                 modifier = Modifier.size(20.dp),
               )
@@ -515,7 +515,7 @@ private fun AuthStep(
               trailingIcon = {
                 IconButton(onClick = { showSecret = !showSecret }) {
                   Icon(
-                    imageVector = if (showSecret) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                    imageVector = if (showSecret) Lucide.EyeOff else Lucide.Eye,
                     contentDescription = "Toggle password visibility",
                   )
                 }
@@ -662,7 +662,7 @@ private fun OnboardingStepHeader(
       modifier = Modifier.heightIn(min = 48.dp),
     ) {
       Icon(
-        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+        imageVector = Lucide.ArrowLeft,
         contentDescription = "Back",
         modifier = Modifier.size(18.dp),
       )

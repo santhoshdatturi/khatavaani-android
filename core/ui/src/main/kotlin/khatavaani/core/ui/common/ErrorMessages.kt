@@ -12,6 +12,8 @@ fun AppError.toUserMessage(): String = when (this) {
     "upiId" -> "Enter a valid UPI ID (e.g. name@bank)."
     "credentials" -> "Enter a valid email and password (at least 8 characters for sign-up)."
     "code" -> "Enter the verification code sent to your email."
+    "partyName" -> "Enter a name for the customer or supplier."
+    "alias" -> "Enter an alias name."
     else -> "Please check your input and try again."
   }
   AppError.Unknown -> "Something went wrong. Please try again."

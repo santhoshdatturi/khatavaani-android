@@ -14,12 +14,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Backup
-import androidx.compose.material.icons.filled.Key
-import androidx.compose.material.icons.filled.SwapHoriz
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
+import com.composables.icons.lucide.ArrowLeftRight
+import com.composables.icons.lucide.Eye
+import com.composables.icons.lucide.EyeOff
+import com.composables.icons.lucide.HardDriveUpload
+import com.composables.icons.lucide.KeyRound
+import com.composables.icons.lucide.Lucide
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -207,7 +207,7 @@ fun SettingsScreen(
               horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
               Icon(
-                Icons.Default.Key,
+                Lucide.KeyRound,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(18.dp),
@@ -270,7 +270,7 @@ fun SettingsScreen(
               horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
               Icon(
-                Icons.Default.Backup,
+                Lucide.HardDriveUpload,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(18.dp),
@@ -307,7 +307,7 @@ fun SettingsScreen(
           modifier = Modifier.heightIn(min = 48.dp),
         ) {
           Icon(
-            imageVector = Icons.Default.SwapHoriz,
+            imageVector = Lucide.ArrowLeftRight,
             contentDescription = null,
             modifier = Modifier.size(18.dp),
           )
@@ -354,7 +354,7 @@ fun SettingsScreen(
           trailingIcon = {
             IconButton(onClick = { showApiKeyText = !showApiKeyText }) {
               Icon(
-                imageVector = if (showApiKeyText) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                imageVector = if (showApiKeyText) Lucide.EyeOff else Lucide.Eye,
                 contentDescription = "Toggle key visibility",
               )
             }

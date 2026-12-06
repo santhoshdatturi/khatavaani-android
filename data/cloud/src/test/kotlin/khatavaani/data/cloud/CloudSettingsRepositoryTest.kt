@@ -5,6 +5,8 @@ import khatavaani.core.model.AppError
 import khatavaani.core.model.AppResult
 import khatavaani.core.model.ShopPreferencesUpdate
 import khatavaani.core.model.SupportedLanguage
+import khatavaani.data.cloud.api.MeApi
+import khatavaani.data.cloud.api.UserPreferencesDto
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonNull
@@ -25,7 +27,7 @@ import retrofit2.Response as RetrofitResponse
 
 class CloudSettingsRepositoryTest {
 
-  private class FakeKhataVaaniApi : KhataVaaniApi {
+  private class FakeMeApi : MeApi {
     var dto = UserPreferencesDto()
     var lastPatchPayload: JsonObject? = null
     var failure: Throwable? = null
@@ -61,7 +63,7 @@ class CloudSettingsRepositoryTest {
 
   @Test
   fun `refreshPreferences updates flow and maps errors`() = runTest {
-    val api = FakeKhataVaaniApi().apply {
+    val api = FakeMeApi().apply {
       dto = UserPreferencesDto(
         preferredLanguage = "te",
         onboardingCompleted = true,
@@ -96,7 +98,7 @@ class CloudSettingsRepositoryTest {
 
   @Test
   fun `updatePreferences sends patch payload and validates UPI`() = runTest {
-    val api = FakeKhataVaaniApi()
+    val api = FakeMeApi()
     val repo = CloudSettingsRepository(api)
 
     val invalid = repo.updatePreferences(ShopPreferencesUpdate(upiId = "bad-upi"))

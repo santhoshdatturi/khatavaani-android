@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Named
+import javax.inject.Provider
 import javax.inject.Singleton
 import khatavaani.core.domain.SettingsRepository
 import khatavaani.core.model.AppError
@@ -16,15 +17,21 @@ import khatavaani.core.model.ShopPreferences
 import khatavaani.core.model.ShopPreferencesUpdate
 import khatavaani.core.model.SupportedLanguage
 import khatavaani.core.model.UpiValidator
+import khatavaani.data.local.db.KhataVaaniDatabase
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 
 @Singleton
 class LocalSettingsRepository @Inject constructor(
   @param:Named("local_settings_datastore") private val dataStore: DataStore<Preferences>,
+  private val databaseProvider: Provider<KhataVaaniDatabase>?,
 ) : SettingsRepository {
+
+  constructor(dataStore: DataStore<Preferences>) : this(dataStore, null)
 
   private object Keys {
     val shopName = stringPreferencesKey("shop_name")
@@ -96,6 +103,11 @@ class LocalSettingsRepository @Inject constructor(
 
   override suspend fun clearAll(): AppResult<Unit> = try {
     dataStore.edit { prefs -> prefs.clear() }
+    databaseProvider?.let { provider ->
+      withContext(Dispatchers.IO) {
+        provider.get().clearAllTables()
+      }
+    }
     AppResult.Success(Unit)
   } catch (e: IOException) {
     AppResult.Failure(AppError.StorageFailure)

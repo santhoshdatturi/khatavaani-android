@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStore
+import androidx.room.Room
 import com.google.crypto.tink.Aead
 import com.google.crypto.tink.KeyTemplates
 import com.google.crypto.tink.RegistryConfiguration
@@ -19,13 +20,21 @@ import javax.inject.Named
 import javax.inject.Singleton
 import khatavaani.core.domain.AuthSessionRepository
 import khatavaani.core.domain.CapabilitiesProvider
+import khatavaani.core.domain.CustomerRepository
 import khatavaani.core.domain.LocalData
+import khatavaani.core.domain.MediaRepository
 import khatavaani.core.domain.SettingsRepository
+import khatavaani.core.domain.SupplierRepository
 import khatavaani.data.local.KeyCipher
 import khatavaani.data.local.LocalAuthSessionRepository
 import khatavaani.data.local.LocalCapabilitiesProvider
+import khatavaani.data.local.LocalCustomerRepository
+import khatavaani.data.local.LocalMediaRepository
 import khatavaani.data.local.LocalSettingsRepository
+import khatavaani.data.local.LocalSupplierRepository
 import khatavaani.data.local.TinkKeyCipher
+import khatavaani.data.local.db.KhataVaaniDatabase
+import khatavaani.data.local.db.PartyDao
 
 private val Context.localSettingsDataStore: DataStore<Preferences> by preferencesDataStore(
   name = "khata_vaani_local_settings",
@@ -62,6 +71,27 @@ abstract class LocalDataModule {
 
   @Binds
   @Singleton
+  @LocalData
+  abstract fun bindCustomerRepository(
+    impl: LocalCustomerRepository,
+  ): CustomerRepository
+
+  @Binds
+  @Singleton
+  @LocalData
+  abstract fun bindSupplierRepository(
+    impl: LocalSupplierRepository,
+  ): SupplierRepository
+
+  @Binds
+  @Singleton
+  @LocalData
+  abstract fun bindMediaRepository(
+    impl: LocalMediaRepository,
+  ): MediaRepository
+
+  @Binds
+  @Singleton
   abstract fun bindKeyCipher(
     impl: TinkKeyCipher,
   ): KeyCipher
@@ -80,6 +110,21 @@ abstract class LocalDataModule {
     fun provideLocalApiKeyDataStore(
       @ApplicationContext context: Context,
     ): DataStore<Preferences> = context.localApiKeyDataStore
+
+    @Provides
+    @Singleton
+    fun provideKhataVaaniDatabase(
+      @ApplicationContext context: Context,
+    ): KhataVaaniDatabase = Room.databaseBuilder(
+      context,
+      KhataVaaniDatabase::class.java,
+      "khata_vaani.db",
+    )
+      .fallbackToDestructiveMigration(dropAllTables = true)
+      .build()
+
+    @Provides
+    fun providePartyDao(database: KhataVaaniDatabase): PartyDao = database.partyDao()
 
     @Provides
     @Singleton

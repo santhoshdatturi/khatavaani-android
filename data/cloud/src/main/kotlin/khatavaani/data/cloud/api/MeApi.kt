@@ -1,4 +1,4 @@
-package khatavaani.data.cloud
+package khatavaani.data.cloud.api
 
 import khatavaani.core.model.ShopPreferences
 import khatavaani.core.model.SupportedLanguage
@@ -26,10 +26,10 @@ data class UserPreferencesDto(
   )
 }
 
-interface KhataVaaniApi {
-  @GET("v1/me/preferences")
+interface MeApi {
+  @GET("me/preferences")
   suspend fun getMyPreferences(): UserPreferencesDto
 
-  @PATCH("v1/me/preferences")
+  @PATCH("me/preferences")
   suspend fun updateMyPreferences(@Body payload: JsonObject): UserPreferencesDto
 }

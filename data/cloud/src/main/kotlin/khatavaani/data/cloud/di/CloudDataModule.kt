@@ -5,18 +5,29 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import javax.inject.Named
 import javax.inject.Singleton
 import khatavaani.core.domain.AuthSessionRepository
 import khatavaani.core.domain.CapabilitiesProvider
 import khatavaani.core.domain.CloudData
+import khatavaani.core.domain.CustomerRepository
+import khatavaani.core.domain.MediaRepository
 import khatavaani.core.domain.SettingsRepository
+import khatavaani.core.domain.SupplierRepository
 import khatavaani.data.cloud.AuthTokenInterceptor
 import khatavaani.data.cloud.AuthTokenProvider
 import khatavaani.data.cloud.ClerkAuthTokenProvider
 import khatavaani.data.cloud.CloudAuthSessionRepository
 import khatavaani.data.cloud.CloudCapabilitiesProvider
+import khatavaani.data.cloud.CloudConfig
+import khatavaani.data.cloud.CloudCustomerRepository
+import khatavaani.data.cloud.CloudMediaRepository
 import khatavaani.data.cloud.CloudSettingsRepository
-import khatavaani.data.cloud.KhataVaaniApi
+import khatavaani.data.cloud.CloudSupplierRepository
+import khatavaani.data.cloud.api.CustomersApi
+import khatavaani.data.cloud.api.FilesApi
+import khatavaani.data.cloud.api.MeApi
+import khatavaani.data.cloud.api.SuppliersApi
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -51,6 +62,27 @@ abstract class CloudDataModule {
 
   @Binds
   @Singleton
+  @CloudData
+  abstract fun bindCustomerRepository(
+    impl: CloudCustomerRepository,
+  ): CustomerRepository
+
+  @Binds
+  @Singleton
+  @CloudData
+  abstract fun bindSupplierRepository(
+    impl: CloudSupplierRepository,
+  ): SupplierRepository
+
+  @Binds
+  @Singleton
+  @CloudData
+  abstract fun bindMediaRepository(
+    impl: CloudMediaRepository,
+  ): MediaRepository
+
+  @Binds
+  @Singleton
   abstract fun bindAuthTokenProvider(
     impl: ClerkAuthTokenProvider,
   ): AuthTokenProvider
@@ -81,15 +113,42 @@ abstract class CloudDataModule {
     fun provideCloudRetrofit(
       okHttpClient: OkHttpClient,
       json: Json,
-    ): Retrofit = Retrofit.Builder()
-      .baseUrl("http://10.0.2.2:8000/")
-      .client(okHttpClient)
-      .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
-      .build()
+      cloudConfig: CloudConfig,
+    ): Retrofit {
+      val normalizedBaseUrl = if (cloudConfig.apiBaseUrl.endsWith("/")) {
+        cloudConfig.apiBaseUrl
+      } else {
+        "${cloudConfig.apiBaseUrl}/"
+      }
+      return Retrofit.Builder()
+        .baseUrl(normalizedBaseUrl)
+        .client(okHttpClient)
+        .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
+        .build()
+    }
 
     @Provides
     @Singleton
-    fun provideKhataVaaniApi(retrofit: Retrofit): KhataVaaniApi =
-      retrofit.create(KhataVaaniApi::class.java)
+    fun provideMeApi(retrofit: Retrofit): MeApi = retrofit.create(MeApi::class.java)
+
+    @Provides
+    @Singleton
+    fun provideCustomersApi(retrofit: Retrofit): CustomersApi =
+      retrofit.create(CustomersApi::class.java)
+
+    @Provides
+    @Singleton
+    fun provideSuppliersApi(retrofit: Retrofit): SuppliersApi =
+      retrofit.create(SuppliersApi::class.java)
+
+    @Provides
+    @Singleton
+    fun provideFilesApi(retrofit: Retrofit): FilesApi =
+      retrofit.create(FilesApi::class.java)
+
+    @Provides
+    @Singleton
+    @Named("presigned_upload_client")
+    fun providePresignedUploadClient(): OkHttpClient = OkHttpClient.Builder().build()
   }
 }

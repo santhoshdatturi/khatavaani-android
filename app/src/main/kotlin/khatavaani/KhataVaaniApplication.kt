@@ -10,7 +10,7 @@ class KhataVaaniApplication : Application() {
     super.onCreate()
     CloudClerkInitializer.initialize(
       context = this,
-      publishableKey = getString(R.string.clerk_publishable_key),
+      publishableKey = BuildConfig.CLERK_PUBLISHABLE_KEY,
     )
   }
 }

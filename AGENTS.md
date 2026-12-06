@@ -32,16 +32,33 @@ khatavaani-android/
         └── di/                       # AppDataRouterModule (routes unqualified interfaces to @CloudData / @LocalData)
 ```
 
-## 3. Architectural Boundaries
+## 3. Architectural & MVI Boundaries
 
 - **Strict Layer Isolation:** `:core:mvi` and `:core:ui` must **never** depend on `:data:cloud` or `:data:local`. All feature logic communicates strictly through `:core:domain` interfaces.
 - **Dual Data Layer Wiring:**
   - `:data:cloud` binds its repository implementations with `@CloudData`.
   - `:data:local` binds its repository implementations with `@LocalData`.
   - `:app` provides unqualified bindings that route at runtime based on `AppMode` (`CLOUD` vs `LOCAL`) persisted in `DataStoreAppModeRepository`.
-- **UI & Error Discipline:** Map all data/network failures to `AppError` in `:data:*` and render user-friendly copy in `:core:ui`. Never surface raw exception messages, stack traces, or internal IDs in the UI.
+- **1:1 Screen-to-ViewModel & Strict UDF:** Each screen has a dedicated `MVIViewModel`, `@Immutable` / immutable `UiState`, sealed `UiIntent`, and sealed `UiEffect`. Always collect UI state with `collectAsStateWithLifecycle()`, never bare `collectAsState()`.
+- **No Domain Pollution & Zero Dead Code:** ViewModels only inject dependencies needed for their own flow. Immediately purge unused imports, parameters, callbacks, and dead code. Apply fixes systemically across all affected files.
+- **Error Discipline:** Map all data/network failures to `AppError` in `:data:*` and render user-friendly copy in `:core:ui`. Never surface raw exception messages, stack traces, or internal IDs in the UI.
 
-## 4. Build & Verification
+## 4. Theme, Color & UI Guidelines
+
+- **Semantic Color Tokens Only:** Never hardcode colors (`Color(0xFF...)`, `Color.White`) in screens or components. Always reference `MaterialTheme.colorScheme.*` or `KhataVaaniTheme.colors.*`.
+- **3-Tier Surface Hierarchy:**
+  - `MaterialTheme.colorScheme.background` for base screen backgrounds and transparent `TopAppBar`s.
+  - `MaterialTheme.colorScheme.surface` (`KhataVaaniTheme.colors.card`) for cards, dialogs, and navigation bars.
+  - `MaterialTheme.colorScheme.surfaceVariant` / `primaryContainer` (`KhataVaaniTheme.colors.accent` / `muted`) for raised/highlighted states and active indicators.
+- **Token Pairing Discipline:** Never use `on*` tokens (e.g. `onSurface`) as background colors, and never use surface tokens as text colors. Use `onBackground` / `onSurface` for primary text and `onSurfaceVariant` for muted/secondary text.
+- **Icons:** Use Lucide Compose (`com.composables:icons-lucide-cmp`) matching `kathavaani-frontend`. Use `Lucide.BookOpen` for Ledger navigation.
+- **Typography:** Use `Figtree` (`MaterialTheme.typography`) for all headings and currency/rupee amounts (`fontFeatureSettings = "tnum"`). Never use monospace fonts for `₹` amounts or uppercase monospace for section headers.
+- **Flat, Unnested Layout & Clean Bars:** Never nest cards inside cards, and avoid divider lines on `TopAppBar` and `NavigationBar`. Use WhatsApp-style full-width rows separated by `HorizontalDivider` for party/ledger lists, and native Material 3 `PrimaryTabRow` for tab switching.
+- **Consistent Radius & Mobile Targets:** Use unified `KhataVaaniShapes` (`8.dp` / `10.dp`) across controls, dialogs, and buttons, with `>= 48.dp` touch targets.
+- **Form Inputs & Labels:** Always keep `OutlinedTextField` floating `label = { Text(...) }` and leading icons (`leadingIcon = { Icon(...) }`) intact. Set `singleLine = true` and appropriate `ImeAction` (`Next` / `Done`) for single-line fields. `isError` is strictly for field validation, never network/server errors.
+- **Feedback & Destructive Actions:** Display temporary status/error messages via `TopToastHost` at the top of the screen (never inline banners that jump the layout). Always require confirmation dialogs before removing keys or switching runtime mode (which must also clear saved keys and local storage).
+
+## 5. Build & Verification
 
 Run from the root of `khatavaani-android`:
 

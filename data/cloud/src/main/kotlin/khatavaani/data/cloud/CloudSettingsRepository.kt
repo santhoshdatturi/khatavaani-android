@@ -9,6 +9,7 @@ import khatavaani.core.model.AppResult
 import khatavaani.core.model.ShopPreferences
 import khatavaani.core.model.ShopPreferencesUpdate
 import khatavaani.core.model.UpiValidator
+import khatavaani.data.cloud.api.MeApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,7 +20,7 @@ import retrofit2.HttpException
 
 @Singleton
 class CloudSettingsRepository @Inject constructor(
-  private val api: KhataVaaniApi,
+  private val api: MeApi,
 ) : SettingsRepository {
 
   private val preferencesState = MutableStateFlow(ShopPreferences())

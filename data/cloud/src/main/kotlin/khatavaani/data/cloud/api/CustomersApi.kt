@@ -1,0 +1,20 @@
+package khatavaani.data.cloud.api
+
+import retrofit2.http.Body
+import retrofit2.http.GET
+import retrofit2.http.POST
+import retrofit2.http.Path
+
+interface CustomersApi {
+  @GET("customers")
+  suspend fun listCustomers(): List<PartyDto>
+
+  @POST("customers")
+  suspend fun createCustomer(@Body payload: PartyCreateDto): PartyDto
+
+  @POST("customers/{customerId}/aliases")
+  suspend fun addCustomerAlias(
+    @Path("customerId") customerId: String,
+    @Body payload: PartyAliasCreateDto,
+  ): PartyDto
+}

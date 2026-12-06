@@ -39,19 +39,19 @@
 
 ---
 
-## Feature 2: Customer & Supplier Ledger (List, Search, Create, Aliases)
+## Feature 2: Customer & Supplier Ledger (List, Search, Create, Aliases) [Done]
 
 **Goal:** Manage customers and suppliers, search across name/alias/phone, and create parties.
 
-### 2.1 Shared (`:core:*`)
+### 2.1 Shared (`:core:*`) [x]
 - `:core:model`: `Party`, `PartyType` (`CUSTOMER`, `SUPPLIER`), `PartyAlias`, `NewPartyInput`.
 - `:core:domain`: `LedgerRepository` (`observeParties(type, query)`, `createParty(...)`, `addAlias(...)`), `PartyFuzzyMatcher` (pure Kotlin fuzzy matching).
 - `:core:mvi` & `:core:ui`: `LedgerViewModel` + `LedgerScreen` (Customer/Supplier tabs, search bar, add-party bottom sheet/dialog).
 
-### 2.2 Local (`:data:local`)
+### 2.2 Local (`:data:local`) [x]
 - Room database `KhataVaaniDatabase` with `PartyEntity`, `PartyAliasEntity`, and `PartyDao` (`Flow<List<PartyWithAliases>>`).
 
-### 2.3 Cloud (`:data:cloud`)
+### 2.3 Cloud (`:data:cloud`) [x]
 - Retrofit endpoints matching `kathavaani-backend`: `/v1/customers` and `/v1/suppliers` (list, search, create, alias management).
 
 ---
