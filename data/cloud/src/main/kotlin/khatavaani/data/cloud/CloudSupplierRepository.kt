@@ -26,6 +26,9 @@ class CloudSupplierRepository @Inject constructor(
   override suspend fun createSupplier(input: NewPartyInput): AppResult<Party> =
     store.create(input) { payload -> api.createSupplier(payload) }
 
+  override suspend fun updateSupplier(supplierId: String, input: NewPartyInput): AppResult<Party> =
+    store.update(input) { payload -> api.updateSupplier(supplierId, payload) }
+
   override suspend fun addAlias(supplierId: String, alias: String): AppResult<Party> =
     store.addAlias(alias) { cleaned ->
       api.addSupplierAlias(supplierId, PartyAliasCreateDto(cleaned))

@@ -25,6 +25,7 @@ import khatavaani.core.domain.LocalData
 import khatavaani.core.domain.MediaRepository
 import khatavaani.core.domain.SettingsRepository
 import khatavaani.core.domain.SupplierRepository
+import khatavaani.core.domain.TransactionRepository
 import khatavaani.data.local.KeyCipher
 import khatavaani.data.local.LocalAuthSessionRepository
 import khatavaani.data.local.LocalCapabilitiesProvider
@@ -32,9 +33,11 @@ import khatavaani.data.local.LocalCustomerRepository
 import khatavaani.data.local.LocalMediaRepository
 import khatavaani.data.local.LocalSettingsRepository
 import khatavaani.data.local.LocalSupplierRepository
+import khatavaani.data.local.LocalTransactionRepository
 import khatavaani.data.local.TinkKeyCipher
 import khatavaani.data.local.db.KhataVaaniDatabase
 import khatavaani.data.local.db.PartyDao
+import khatavaani.data.local.db.TransactionDao
 
 private val Context.localSettingsDataStore: DataStore<Preferences> by preferencesDataStore(
   name = "khata_vaani_local_settings",
@@ -92,6 +95,13 @@ abstract class LocalDataModule {
 
   @Binds
   @Singleton
+  @LocalData
+  abstract fun bindTransactionRepository(
+    impl: LocalTransactionRepository,
+  ): TransactionRepository
+
+  @Binds
+  @Singleton
   abstract fun bindKeyCipher(
     impl: TinkKeyCipher,
   ): KeyCipher
@@ -125,6 +135,10 @@ abstract class LocalDataModule {
 
     @Provides
     fun providePartyDao(database: KhataVaaniDatabase): PartyDao = database.partyDao()
+
+    @Provides
+    fun provideTransactionDao(database: KhataVaaniDatabase): TransactionDao =
+      database.transactionDao()
 
     @Provides
     @Singleton

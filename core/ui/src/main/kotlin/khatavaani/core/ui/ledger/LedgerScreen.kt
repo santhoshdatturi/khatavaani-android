@@ -87,6 +87,7 @@ import khatavaani.core.ui.theme.KhataVaaniTheme
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LedgerScreen(
+  onPartyClick: (Party) -> Unit,
   viewModel: LedgerViewModel = hiltViewModel(),
   modifier: Modifier = Modifier,
 ) {
@@ -268,12 +269,12 @@ fun LedgerScreen(
               PartyWhatsAppRow(
                 party = party,
                 isSupplier = isSupplier,
-                onRowClick = { aliasTargetParty = party },
+                onRowClick = { onPartyClick(party) },
               )
               if (index < state.parties.lastIndex) {
                 HorizontalDivider(
-                  color = KhataVaaniTheme.colors.border.copy(alpha = 0.55f),
-                  modifier = Modifier.padding(start = 76.dp, end = 16.dp),
+                  color = KhataVaaniTheme.colors.border,
+                  modifier = Modifier.padding(horizontal = 16.dp),
                 )
               }
             }
@@ -286,7 +287,7 @@ fun LedgerScreen(
       onClick = { showCreateDialog = true },
       containerColor = MaterialTheme.colorScheme.primary,
       contentColor = MaterialTheme.colorScheme.onPrimary,
-      shape = MaterialTheme.shapes.medium,
+      shape = CircleShape,
       modifier = Modifier
         .align(Alignment.BottomEnd)
         .padding(16.dp),
@@ -544,7 +545,7 @@ private fun CreatePartyDialog(
           ) {
             Surface(
               modifier = Modifier.size(36.dp),
-              shape = MaterialTheme.shapes.medium,
+              shape = CircleShape,
               color = KhataVaaniTheme.colors.muted,
             ) {
               Box(contentAlignment = Alignment.Center) {
@@ -768,7 +769,7 @@ private fun AddAliasDialog(
         ) {
           Surface(
             modifier = Modifier.size(36.dp),
-            shape = MaterialTheme.shapes.medium,
+            shape = CircleShape,
             color = KhataVaaniTheme.colors.muted,
           ) {
             Box(contentAlignment = Alignment.Center) {

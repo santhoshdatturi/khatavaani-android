@@ -42,6 +42,14 @@ data class PartyCreateDto(
 )
 
 @Serializable
+data class PartyUpdateDto(
+  val name: String,
+  val phone: String? = null,
+  val aliases: List<String> = emptyList(),
+  @SerialName("photo_file_id") val photoFileId: String? = null,
+)
+
+@Serializable
 data class PartyAliasCreateDto(
   val alias: String,
 )

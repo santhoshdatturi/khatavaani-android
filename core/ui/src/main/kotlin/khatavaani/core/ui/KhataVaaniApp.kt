@@ -1,14 +1,17 @@
 package khatavaani.core.ui
 
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import com.composables.icons.lucide.BookOpen
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Settings2
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -22,35 +25,84 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import khatavaani.core.mvi.ShellState
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavController
+import androidx.navigation.NavDestination
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
+import com.composables.icons.lucide.BookOpen
+import com.composables.icons.lucide.History
+import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Settings2
+import khatavaani.core.model.PartyType
 import khatavaani.core.mvi.ShellViewModel
 import khatavaani.core.ui.components.BrandLogo
+import khatavaani.core.ui.history.HistoryScreen
 import khatavaani.core.ui.ledger.LedgerScreen
+import khatavaani.core.ui.ledger.PartyDetailScreen
 import khatavaani.core.ui.onboarding.OnboardingScreen
 import khatavaani.core.ui.settings.SettingsScreen
-import khatavaani.core.ui.theme.KhataVaaniTheme
+import kotlinx.serialization.Serializable
 
-private enum class AppTab {
-  LEDGER,
-  SETTINGS,
+private sealed interface AppDest {
+  @Serializable
+  data object Main : AppDest
+
+  @Serializable
+  data class PartyDetail(
+    val partyId: String,
+    val partyType: PartyType,
+  ) : AppDest
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+private sealed interface MainDest {
+  @Serializable
+  data object Ledger : MainDest
+
+  @Serializable
+  data object History : MainDest
+
+  @Serializable
+  data object Settings : MainDest
+}
+
+private data class BottomNavItem(
+  val title: String,
+  val icon: ImageVector,
+  val destination: MainDest,
+)
+
+private val screenTransitionSpec = spring<IntOffset>(
+  dampingRatio = Spring.DampingRatioNoBouncy,
+  stiffness = Spring.StiffnessMediumLow,
+  visibilityThreshold = IntOffset.VisibilityThreshold,
+)
+
+private val tabTransitionSpec = spring<IntOffset>(
+  dampingRatio = Spring.DampingRatioNoBouncy,
+  stiffness = Spring.StiffnessMediumLow,
+  visibilityThreshold = IntOffset.VisibilityThreshold,
+)
+
 @Composable
 fun KhataVaaniApp(
   viewModel: ShellViewModel = hiltViewModel(),
 ) {
   val state by viewModel.state.collectAsStateWithLifecycle()
-  var selectedTab by rememberSaveable { mutableStateOf(AppTab.LEDGER) }
 
   when {
     state.isLoading -> {
@@ -69,70 +121,198 @@ fun KhataVaaniApp(
       OnboardingScreen()
     }
     else -> {
-      Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-          TopAppBar(
-            title = {
-              Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-              ) {
-                BrandLogo(size = 24.dp)
-                Text(
-                  text = state.preferences.shopName?.takeIf { it.isNotBlank() } ?: "Khata Vaani",
-                  style = MaterialTheme.typography.titleLarge,
-                )
-              }
-            },
-            colors = TopAppBarDefaults.topAppBarColors(
-              containerColor = Color.Transparent,
-              titleContentColor = MaterialTheme.colorScheme.onBackground,
-            ),
+      val appNavController = rememberNavController()
+      val shopTitle = state.preferences.shopName?.takeIf { it.isNotBlank() } ?: "Khata Vaani"
+
+      NavHost(
+        navController = appNavController,
+        startDestination = AppDest.Main,
+        modifier = Modifier
+          .fillMaxSize()
+          .background(MaterialTheme.colorScheme.background),
+        enterTransition = {
+          slideIntoContainer(
+            towards = AnimatedContentTransitionScope.SlideDirection.Start,
+            animationSpec = screenTransitionSpec,
           )
         },
-        bottomBar = {
-          NavigationBar(
-            containerColor = MaterialTheme.colorScheme.surface,
-          ) {
-            NavigationBarItem(
-              selected = selectedTab == AppTab.LEDGER,
-              onClick = { selectedTab = AppTab.LEDGER },
-              icon = { Icon(Lucide.BookOpen, contentDescription = "Ledger") },
-              label = { Text("Ledger", style = MaterialTheme.typography.labelLarge) },
-              colors = NavigationBarItemDefaults.colors(
-                selectedIconColor = MaterialTheme.colorScheme.primary,
-                selectedTextColor = MaterialTheme.colorScheme.primary,
-                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-              ),
-            )
-            NavigationBarItem(
-              selected = selectedTab == AppTab.SETTINGS,
-              onClick = { selectedTab = AppTab.SETTINGS },
-              icon = { Icon(Lucide.Settings2, contentDescription = "Preferences") },
-              label = { Text("Preferences", style = MaterialTheme.typography.labelLarge) },
-              colors = NavigationBarItemDefaults.colors(
-                selectedIconColor = MaterialTheme.colorScheme.primary,
-                selectedTextColor = MaterialTheme.colorScheme.primary,
-                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-              ),
-            )
-          }
+        exitTransition = {
+          @Suppress("MemberExtensionConflict")
+          ExitTransition.KeepUntilTransitionsFinished
         },
-      ) { innerPadding ->
-        when (selectedTab) {
-          AppTab.LEDGER -> LedgerScreen(
-            modifier = Modifier.padding(innerPadding),
+        popEnterTransition = {
+          EnterTransition.None
+        },
+        popExitTransition = {
+          slideOutOfContainer(
+            towards = AnimatedContentTransitionScope.SlideDirection.End,
+            animationSpec = screenTransitionSpec,
           )
-          AppTab.SETTINGS -> SettingsScreen(
-            modifier = Modifier.padding(innerPadding),
+        },
+      ) {
+        composable<AppDest.Main> {
+          MainNavigation(
+            appNavController = appNavController,
+            shopTitle = shopTitle,
+          )
+        }
+        composable<AppDest.PartyDetail> { backStackEntry ->
+          val args = backStackEntry.toRoute<AppDest.PartyDetail>()
+          PartyDetailScreen(
+            partyId = args.partyId,
+            partyType = args.partyType,
+            onBack = { appNavController.popBackStack() },
           )
         }
       }
     }
   }
 }
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun MainNavigation(
+  appNavController: NavController,
+  shopTitle: String,
+) {
+  val navController = rememberNavController()
+  val navBackStackEntry by navController.currentBackStackEntryAsState()
+  val currentDestination = navBackStackEntry?.destination
+
+  val items = listOf(
+    BottomNavItem("Ledger", Lucide.BookOpen, MainDest.Ledger),
+    BottomNavItem("History", Lucide.History, MainDest.History),
+    BottomNavItem("Preferences", Lucide.Settings2, MainDest.Settings),
+  )
+
+  Scaffold(
+    containerColor = MaterialTheme.colorScheme.background,
+    topBar = {
+      TopAppBar(
+        title = {
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+          ) {
+            BrandLogo(size = 24.dp)
+            Text(
+              text = shopTitle,
+              style = MaterialTheme.typography.titleLarge,
+            )
+          }
+        },
+        colors = TopAppBarDefaults.topAppBarColors(
+          containerColor = Color.Transparent,
+          titleContentColor = MaterialTheme.colorScheme.onBackground,
+        ),
+      )
+    },
+    bottomBar = {
+      NavigationBar(
+        containerColor = MaterialTheme.colorScheme.surface,
+      ) {
+        items.forEach { item ->
+          val isSelected =
+            currentDestination?.hierarchy?.any { it.hasRoute(item.destination::class) } == true
+          NavigationBarItem(
+            selected = isSelected,
+            onClick = {
+              navController.navigate(item.destination) {
+                popUpTo(navController.graph.findStartDestination().id) {
+                  saveState = true
+                }
+                launchSingleTop = true
+                restoreState = true
+              }
+            },
+            icon = { Icon(item.icon, contentDescription = item.title) },
+            label = { Text(item.title, style = MaterialTheme.typography.labelLarge) },
+            colors = NavigationBarItemDefaults.colors(
+              selectedIconColor = MaterialTheme.colorScheme.primary,
+              selectedTextColor = MaterialTheme.colorScheme.primary,
+              indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+              unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+              unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            ),
+          )
+        }
+      }
+    },
+  ) { innerPadding ->
+    NavHost(
+      navController = navController,
+      startDestination = MainDest.Ledger,
+      modifier = Modifier.padding(innerPadding),
+      enterTransition = tabEnterTransition,
+      exitTransition = tabExitTransition,
+      popEnterTransition = tabEnterTransition,
+      popExitTransition = tabExitTransition,
+    ) {
+      composable<MainDest.Ledger> {
+        LedgerScreen(
+          onPartyClick = { party ->
+            appNavController.navigate(AppDest.PartyDetail(party.id, party.type))
+          },
+        )
+      }
+      composable<MainDest.History> {
+        HistoryScreen(
+          onPartyClick = { id, type ->
+            appNavController.navigate(AppDest.PartyDetail(id, type))
+          },
+        )
+      }
+      composable<MainDest.Settings> {
+        SettingsScreen()
+      }
+    }
+  }
+}
+
+private fun NavDestination?.getMainTabIndex(): Int {
+  if (this == null) return -1
+  return when {
+    hierarchy.any { it.hasRoute(MainDest.Ledger::class) } -> 0
+    hierarchy.any { it.hasRoute(MainDest.History::class) } -> 1
+    hierarchy.any { it.hasRoute(MainDest.Settings::class) } -> 2
+    else -> -1
+  }
+}
+
+private val tabEnterTransition: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition =
+  {
+    val initialIndex = initialState.destination.getMainTabIndex()
+    val targetIndex = targetState.destination.getMainTabIndex()
+    if (initialIndex != -1 && targetIndex != -1 && initialIndex != targetIndex) {
+      val direction = if (targetIndex > initialIndex) {
+        AnimatedContentTransitionScope.SlideDirection.Start
+      } else {
+        AnimatedContentTransitionScope.SlideDirection.End
+      }
+      slideIntoContainer(
+        towards = direction,
+        animationSpec = tabTransitionSpec,
+      )
+    } else {
+      EnterTransition.None
+    }
+  }
+
+private val tabExitTransition: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition =
+  {
+    val initialIndex = initialState.destination.getMainTabIndex()
+    val targetIndex = targetState.destination.getMainTabIndex()
+    if (initialIndex != -1 && targetIndex != -1 && initialIndex != targetIndex) {
+      val direction = if (targetIndex > initialIndex) {
+        AnimatedContentTransitionScope.SlideDirection.Start
+      } else {
+        AnimatedContentTransitionScope.SlideDirection.End
+      }
+      slideOutOfContainer(
+        towards = direction,
+        animationSpec = tabTransitionSpec,
+      )
+    } else {
+      ExitTransition.None
+    }
+  }

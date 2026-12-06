@@ -56,20 +56,20 @@
 
 ---
 
-## Feature 3: Party Detail, Manual Transactions & History
+## Feature 3: Party Detail, Manual Transactions & History [Done]
 
 **Goal:** Record credit/payment entries, compute party balances, and view chronological ledger history.
 
-### 3.1 Shared (`:core:*`)
-- `:core:model`: `Transaction`, `TransactionDirection` (`CREDIT_GIVEN`, `PAYMENT_RECEIVED`), `NewTransactionInput`.
+### 3.1 Shared (`:core:*`) [x]
+- `:core:model`: `Transaction`, `TransactionDirection` (`CREDIT_GIVEN`, `PAYMENT_RECEIVED`, `CREDIT_RECEIVED`, `PAYMENT_MADE`), `NewTransactionInput`.
 - `:core:domain`: `TransactionRepository` (`observePartyTransactions(partyId)`, `observeHistory()`, `addTransaction(...)`).
-- `:core:mvi` & `:core:ui`: `PartyDetailViewModel`, `HistoryViewModel`, `PartyDetailScreen` (balance header + entry list + manual entry sheet), `HistoryScreen`.
+- `:core:mvi` & `:core:ui`: `PartyDetailViewModel`, `HistoryViewModel`, `PartyDetailScreen` (balance header + entry list + manual entry dialog), `HistoryScreen`.
 
-### 3.2 Local (`:data:local`)
+### 3.2 Local (`:data:local`) [x]
 - Room `TransactionEntity` + `TransactionDao` using `@Transaction` for atomic entry creation and balance queries.
 
-### 3.3 Cloud (`:data:cloud`)
-- Retrofit `/v1/transactions` and `/v1/transactions/history`.
+### 3.3 Cloud (`:data:cloud`) [x]
+- Retrofit `/v1/transactions/customer`, `/v1/transactions/supplier`, and `/v1/transactions`.
 
 ---
 

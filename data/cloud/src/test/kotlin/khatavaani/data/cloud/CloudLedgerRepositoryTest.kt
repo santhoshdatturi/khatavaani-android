@@ -9,6 +9,7 @@ import khatavaani.data.cloud.api.CustomersApi
 import khatavaani.data.cloud.api.PartyAliasCreateDto
 import khatavaani.data.cloud.api.PartyCreateDto
 import khatavaani.data.cloud.api.PartyDto
+import khatavaani.data.cloud.api.PartyUpdateDto
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -45,6 +46,19 @@ class CloudLedgerRepositoryTest {
       )
       customers.add(0, created)
       return created
+    }
+
+    override suspend fun updateCustomer(customerId: String, payload: PartyUpdateDto): PartyDto {
+      failure?.let { throw it }
+      val index = customers.indexOfFirst { it.id == customerId }
+      val updated = customers[index].copy(
+        name = payload.name,
+        phone = payload.phone,
+        aliases = payload.aliases,
+        photoFileId = payload.photoFileId,
+      )
+      customers[index] = updated
+      return updated
     }
 
     override suspend fun addCustomerAlias(customerId: String, payload: PartyAliasCreateDto): PartyDto {

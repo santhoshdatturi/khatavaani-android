@@ -55,6 +55,7 @@ khatavaani-android/
 - **Typography:** Use `Figtree` (`MaterialTheme.typography`) for all headings and currency/rupee amounts (`fontFeatureSettings = "tnum"`). Never use monospace fonts for `₹` amounts or uppercase monospace for section headers.
 - **Flat, Unnested Layout & Clean Bars:** Never nest cards inside cards, and avoid divider lines on `TopAppBar` and `NavigationBar`. Use WhatsApp-style full-width rows separated by `HorizontalDivider` for party/ledger lists, and native Material 3 `PrimaryTabRow` for tab switching.
 - **Consistent Radius & Mobile Targets:** Use unified `KhataVaaniShapes` (`8.dp` / `10.dp`) across controls, dialogs, and buttons, with `>= 48.dp` touch targets.
+- **Fully Round Single-Icon Controls:** All single-icon-only buttons and icon badges (such as FABs, `IconButton`s, icon-only `OutlinedButton`s, and single-icon dialog header badges) must be fully round using `CircleShape`.
 - **Form Inputs & Labels:** Always keep `OutlinedTextField` floating `label = { Text(...) }` and leading icons (`leadingIcon = { Icon(...) }`) intact. Set `singleLine = true` and appropriate `ImeAction` (`Next` / `Done`) for single-line fields. `isError` is strictly for field validation, never network/server errors.
 - **Feedback & Destructive Actions:** Display temporary status/error messages via `TopToastHost` at the top of the screen (never inline banners that jump the layout). Always require confirmation dialogs before removing keys or switching runtime mode (which must also clear saved keys and local storage).
 

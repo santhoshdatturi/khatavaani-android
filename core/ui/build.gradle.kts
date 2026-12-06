@@ -20,10 +20,8 @@ dependencies {
   implementation(libs.androidx.compose.material3)
   implementation(libs.composables.icons.lucide)
 
-  // Navigation 3
-  implementation(libs.androidx.navigation3.runtime)
-  implementation(libs.androidx.navigation3.ui)
-  implementation(libs.androidx.lifecycle.viewmodel.navigation3)
+  // Navigation Compose
+  implementation(libs.androidx.navigation.compose)
   implementation(libs.androidx.hilt.navigation.compose)
 
   // Media, QR, Images & Charts

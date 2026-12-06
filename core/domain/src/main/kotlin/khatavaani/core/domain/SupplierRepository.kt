@@ -12,5 +12,6 @@ interface SupplierRepository {
   fun observeSuppliers(query: String): Flow<List<Party>>
   suspend fun refreshSuppliers(): AppResult<Unit>
   suspend fun createSupplier(input: NewPartyInput): AppResult<Party>
+  suspend fun updateSupplier(supplierId: String, input: NewPartyInput): AppResult<Party>
   suspend fun addAlias(supplierId: String, alias: String): AppResult<Party>
 }

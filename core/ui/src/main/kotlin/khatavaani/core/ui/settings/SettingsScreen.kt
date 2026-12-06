@@ -81,11 +81,6 @@ fun SettingsScreen(
         .padding(horizontal = 20.dp, vertical = 16.dp),
       verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-      Text(
-        text = "Settings",
-        style = MaterialTheme.typography.headlineMedium,
-      )
-
       // 1. User Preferences at the top, with Language last
       Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(

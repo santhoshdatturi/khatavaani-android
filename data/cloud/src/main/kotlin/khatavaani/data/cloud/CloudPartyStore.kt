@@ -9,6 +9,7 @@ import khatavaani.core.model.Party
 import khatavaani.core.model.PartyType
 import khatavaani.data.cloud.api.PartyCreateDto
 import khatavaani.data.cloud.api.PartyDto
+import khatavaani.data.cloud.api.PartyUpdateDto
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -53,6 +54,33 @@ internal class CloudPartyStore(
       val created = submit(payload).toDomain(type)
       state.value = listOf(created) + state.value.filterNot { it.id == created.id }
       AppResult.Success(created)
+    } catch (e: HttpException) {
+      AppResult.Failure(mapHttpError(e))
+    } catch (e: IOException) {
+      AppResult.Failure(AppError.NetworkUnavailable)
+    } catch (e: Exception) {
+      AppResult.Failure(AppError.Unknown)
+    }
+  }
+
+  suspend fun update(
+    input: NewPartyInput,
+    submit: suspend (PartyUpdateDto) -> PartyDto,
+  ): AppResult<Party> {
+    val cleanedName = input.name.trim().replace(Regex("\\s+"), " ")
+    if (cleanedName.isEmpty()) {
+      return AppResult.Failure(AppError.Validation("partyName"))
+    }
+    val payload = PartyUpdateDto(
+      name = cleanedName,
+      phone = input.phone?.trim()?.ifEmpty { null },
+      aliases = input.aliases.map { it.trim() }.filter { it.isNotEmpty() }.distinct(),
+      photoFileId = input.photoFileId,
+    )
+    return try {
+      val updated = submit(payload).toDomain(type)
+      state.value = state.value.map { if (it.id == updated.id) updated else it }
+      AppResult.Success(updated)
     } catch (e: HttpException) {
       AppResult.Failure(mapHttpError(e))
     } catch (e: IOException) {

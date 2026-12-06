@@ -14,6 +14,7 @@ fun AppError.toUserMessage(): String = when (this) {
     "code" -> "Enter the verification code sent to your email."
     "partyName" -> "Enter a name for the customer or supplier."
     "alias" -> "Enter an alias name."
+    "amount" -> "Enter a valid amount greater than 0."
     else -> "Please check your input and try again."
   }
   AppError.Unknown -> "Something went wrong. Please try again."

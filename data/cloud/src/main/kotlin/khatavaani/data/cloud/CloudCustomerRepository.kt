@@ -26,6 +26,9 @@ class CloudCustomerRepository @Inject constructor(
   override suspend fun createCustomer(input: NewPartyInput): AppResult<Party> =
     store.create(input) { payload -> api.createCustomer(payload) }
 
+  override suspend fun updateCustomer(customerId: String, input: NewPartyInput): AppResult<Party> =
+    store.update(input) { payload -> api.updateCustomer(customerId, payload) }
+
   override suspend fun addAlias(customerId: String, alias: String): AppResult<Party> =
     store.addAlias(alias) { cleaned ->
       api.addCustomerAlias(customerId, PartyAliasCreateDto(cleaned))

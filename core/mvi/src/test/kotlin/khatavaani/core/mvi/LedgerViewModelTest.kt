@@ -60,6 +60,9 @@ class LedgerViewModelTest {
       return AppResult.Success(created)
     }
 
+    override suspend fun updateCustomer(customerId: String, input: NewPartyInput): AppResult<Party> =
+      AppResult.Failure(AppError.Unknown)
+
     override suspend fun addAlias(customerId: String, alias: String): AppResult<Party> {
       var updated: Party? = null
       parties.value = parties.value.map { party ->
@@ -82,6 +85,9 @@ class LedgerViewModelTest {
     override suspend fun refreshSuppliers(): AppResult<Unit> = AppResult.Success(Unit)
 
     override suspend fun createSupplier(input: NewPartyInput): AppResult<Party> =
+      AppResult.Failure(AppError.Unknown)
+
+    override suspend fun updateSupplier(supplierId: String, input: NewPartyInput): AppResult<Party> =
       AppResult.Failure(AppError.Unknown)
 
     override suspend fun addAlias(supplierId: String, alias: String): AppResult<Party> =

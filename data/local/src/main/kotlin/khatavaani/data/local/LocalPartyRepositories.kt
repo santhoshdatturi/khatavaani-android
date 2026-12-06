@@ -70,6 +70,40 @@ class LocalPartyStore @Inject constructor(
     }
   }
 
+  suspend fun updateParty(partyId: String, input: NewPartyInput): AppResult<Party> {
+    val cleanedName = input.name.trim().replace(Regex("\\s+"), " ")
+    if (cleanedName.isEmpty()) {
+      return AppResult.Failure(AppError.Validation("partyName"))
+    }
+    val cleanedPhone = input.phone?.trim()?.ifEmpty { null }
+    val aliasEntities = input.aliases
+      .map { it.trim().replace(Regex("\\s+"), " ") }
+      .filter { it.isNotEmpty() }
+      .distinctBy { it.lowercase() }
+      .map { alias ->
+        PartyAliasEntity(
+          partyId = partyId,
+          alias = alias,
+          normalizedAlias = alias.lowercase(),
+        )
+      }
+    return try {
+      partyDao.updatePartyWithAliases(
+        partyId = partyId,
+        name = cleanedName,
+        phone = cleanedPhone,
+        photoFileId = input.photoFileId,
+        photoUrl = input.photoUrl,
+        aliases = aliasEntities,
+      )
+      val updated = partyDao.getPartyWithAliases(partyId)?.toDomain()
+        ?: return AppResult.Failure(AppError.Unknown)
+      AppResult.Success(updated)
+    } catch (e: Exception) {
+      AppResult.Failure(AppError.StorageFailure)
+    }
+  }
+
   suspend fun addAlias(partyId: String, alias: String): AppResult<Party> {
     val cleanedAlias = alias.trim().replace(Regex("\\s+"), " ")
     if (cleanedAlias.isEmpty()) {
@@ -106,6 +140,9 @@ class LocalCustomerRepository @Inject constructor(
   override suspend fun createCustomer(input: NewPartyInput): AppResult<Party> =
     store.createParty(PartyType.CUSTOMER, input)
 
+  override suspend fun updateCustomer(customerId: String, input: NewPartyInput): AppResult<Party> =
+    store.updateParty(customerId, input)
+
   override suspend fun addAlias(customerId: String, alias: String): AppResult<Party> =
     store.addAlias(customerId, alias)
 }
@@ -121,6 +158,9 @@ class LocalSupplierRepository @Inject constructor(
 
   override suspend fun createSupplier(input: NewPartyInput): AppResult<Party> =
     store.createParty(PartyType.SUPPLIER, input)
+
+  override suspend fun updateSupplier(supplierId: String, input: NewPartyInput): AppResult<Party> =
+    store.updateParty(supplierId, input)
 
   override suspend fun addAlias(supplierId: String, alias: String): AppResult<Party> =
     store.addAlias(supplierId, alias)

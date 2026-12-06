@@ -40,6 +40,9 @@ class RuntimeCustomerRepository @Inject constructor(
   override suspend fun createCustomer(input: NewPartyInput): AppResult<Party> =
     delegateFor(appModeRepository.activeMode.first()).createCustomer(input)
 
+  override suspend fun updateCustomer(customerId: String, input: NewPartyInput): AppResult<Party> =
+    delegateFor(appModeRepository.activeMode.first()).updateCustomer(customerId, input)
+
   override suspend fun addAlias(customerId: String, alias: String): AppResult<Party> =
     delegateFor(appModeRepository.activeMode.first()).addAlias(customerId, alias)
 }
@@ -67,6 +70,9 @@ class RuntimeSupplierRepository @Inject constructor(
 
   override suspend fun createSupplier(input: NewPartyInput): AppResult<Party> =
     delegateFor(appModeRepository.activeMode.first()).createSupplier(input)
+
+  override suspend fun updateSupplier(supplierId: String, input: NewPartyInput): AppResult<Party> =
+    delegateFor(appModeRepository.activeMode.first()).updateSupplier(supplierId, input)
 
   override suspend fun addAlias(supplierId: String, alias: String): AppResult<Party> =
     delegateFor(appModeRepository.activeMode.first()).addAlias(supplierId, alias)

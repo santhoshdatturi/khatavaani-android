@@ -27,6 +27,19 @@ class LocalLedgerRepositoryTest {
     override suspend fun getPartyWithAliases(partyId: String): PartyWithAliases? =
       rows.value.firstOrNull { it.party.id == partyId }
 
+    override fun observePartyWithAliases(partyId: String): Flow<PartyWithAliases?> =
+      rows.map { list -> list.firstOrNull { it.party.id == partyId } }
+
+    override suspend fun updateBalance(partyId: String, balancePaise: Long, lastTxnAtMillis: Long) {
+      rows.value = rows.value.map { item ->
+        if (item.party.id == partyId) {
+          item.copy(party = item.party.copy(outstandingBalancePaise = balancePaise, lastTxnAtMillis = lastTxnAtMillis))
+        } else {
+          item
+        }
+      }
+    }
+
     override suspend fun insertParty(party: PartyEntity) {
       rows.value = rows.value + PartyWithAliases(party, emptyList())
     }
@@ -46,6 +59,35 @@ class LocalLedgerRepositoryTest {
 
     override suspend fun createPartyWithAliases(party: PartyEntity, aliases: List<PartyAliasEntity>) {
       rows.value = rows.value + PartyWithAliases(party, aliases)
+    }
+
+    override suspend fun updatePartyDetails(
+      partyId: String,
+      name: String,
+      phone: String?,
+      photoFileId: String?,
+      photoUrl: String?,
+    ) {
+      rows.value = rows.value.map { item ->
+        if (item.party.id == partyId) {
+          item.copy(
+            party = item.party.copy(
+              name = name,
+              phone = phone,
+              photoFileId = photoFileId,
+              photoUrl = photoUrl,
+            ),
+          )
+        } else {
+          item
+        }
+      }
+    }
+
+    override suspend fun deleteAliasesForParty(partyId: String) {
+      rows.value = rows.value.map { item ->
+        if (item.party.id == partyId) item.copy(aliases = emptyList()) else item
+      }
     }
   }
 

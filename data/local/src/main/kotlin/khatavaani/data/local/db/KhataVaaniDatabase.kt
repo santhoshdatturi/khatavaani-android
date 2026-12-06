@@ -7,10 +7,12 @@ import androidx.room.RoomDatabase
   entities = [
     PartyEntity::class,
     PartyAliasEntity::class,
+    TransactionEntity::class,
   ],
-  version = 2,
+  version = 3,
   exportSchema = false,
 )
 abstract class KhataVaaniDatabase : RoomDatabase() {
   abstract fun partyDao(): PartyDao
+  abstract fun transactionDao(): TransactionDao
 }
