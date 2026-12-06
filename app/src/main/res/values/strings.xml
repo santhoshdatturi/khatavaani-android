@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">Khata Vaani</string>
+    <string name="clerk_publishable_key" translatable="false"></string>
 </resources>

@@ -7,6 +7,7 @@ package khatavaani.core.model
 sealed interface AppError {
   data object NetworkUnavailable : AppError
   data object Unauthorized : AppError
+  data object CloudAuthNotConfigured : AppError
   data object MissingApiKey : AppError
   data object StorageFailure : AppError
   data class Validation(val field: String) : AppError

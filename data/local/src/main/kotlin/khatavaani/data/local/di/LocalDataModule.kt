@@ -1,13 +1,39 @@
 package khatavaani.data.local.di
 
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.preferencesDataStore
+import com.google.crypto.tink.Aead
+import com.google.crypto.tink.KeyTemplates
+import com.google.crypto.tink.RegistryConfiguration
+import com.google.crypto.tink.aead.AeadConfig
+import com.google.crypto.tink.integration.android.AndroidKeysetManager
 import dagger.Binds
 import dagger.Module
+import dagger.Provides
 import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import javax.inject.Named
 import javax.inject.Singleton
+import khatavaani.core.domain.AuthSessionRepository
 import khatavaani.core.domain.CapabilitiesProvider
 import khatavaani.core.domain.LocalData
+import khatavaani.core.domain.SettingsRepository
+import khatavaani.data.local.KeyCipher
+import khatavaani.data.local.LocalAuthSessionRepository
 import khatavaani.data.local.LocalCapabilitiesProvider
+import khatavaani.data.local.LocalSettingsRepository
+import khatavaani.data.local.TinkKeyCipher
+
+private val Context.localSettingsDataStore: DataStore<Preferences> by preferencesDataStore(
+  name = "khata_vaani_local_settings",
+)
+
+private val Context.localApiKeyDataStore: DataStore<Preferences> by preferencesDataStore(
+  name = "khata_vaani_local_api_key",
+)
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -19,4 +45,55 @@ abstract class LocalDataModule {
   abstract fun bindCapabilitiesProvider(
     impl: LocalCapabilitiesProvider,
   ): CapabilitiesProvider
+
+  @Binds
+  @Singleton
+  @LocalData
+  abstract fun bindSettingsRepository(
+    impl: LocalSettingsRepository,
+  ): SettingsRepository
+
+  @Binds
+  @Singleton
+  @LocalData
+  abstract fun bindAuthSessionRepository(
+    impl: LocalAuthSessionRepository,
+  ): AuthSessionRepository
+
+  @Binds
+  @Singleton
+  abstract fun bindKeyCipher(
+    impl: TinkKeyCipher,
+  ): KeyCipher
+
+  companion object {
+    @Provides
+    @Singleton
+    @Named("local_settings_datastore")
+    fun provideLocalSettingsDataStore(
+      @ApplicationContext context: Context,
+    ): DataStore<Preferences> = context.localSettingsDataStore
+
+    @Provides
+    @Singleton
+    @Named("local_apikey_datastore")
+    fun provideLocalApiKeyDataStore(
+      @ApplicationContext context: Context,
+    ): DataStore<Preferences> = context.localApiKeyDataStore
+
+    @Provides
+    @Singleton
+    fun provideTinkAead(
+      @ApplicationContext context: Context,
+    ): Aead {
+      AeadConfig.register()
+      val keysetHandle = AndroidKeysetManager.Builder()
+        .withSharedPref(context, "khata_vaani_tink_keyset", "khata_vaani_tink_prefs")
+        .withKeyTemplate(KeyTemplates.get("AES256_GCM"))
+        .withMasterKeyUri("android-keystore://khata_vaani_master_key")
+        .build()
+        .keysetHandle
+      return keysetHandle.getPrimitive(RegistryConfiguration.get(), Aead::class.java)
+    }
+  }
 }
