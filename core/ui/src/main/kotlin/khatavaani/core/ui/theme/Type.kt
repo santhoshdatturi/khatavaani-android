@@ -34,8 +34,6 @@ val FigtreeFontFamily = FontFamily(
   ),
 )
 
-val KhataVaaniMonoFontFamily = FontFamily.Monospace
-
 val KhataVaaniTypography = Typography(
   displaySmall = TextStyle(
     fontFamily = FigtreeFontFamily,
@@ -109,17 +107,17 @@ val KhataVaaniTypography = Typography(
     lineHeight = 20.sp,
   ),
   labelMedium = TextStyle(
-    fontFamily = KhataVaaniMonoFontFamily,
+    fontFamily = FigtreeFontFamily,
     fontWeight = FontWeight.Medium,
     fontSize = 11.sp,
     lineHeight = 16.sp,
-    letterSpacing = 0.8.sp,
+    letterSpacing = 0.2.sp,
   ),
   labelSmall = TextStyle(
-    fontFamily = KhataVaaniMonoFontFamily,
+    fontFamily = FigtreeFontFamily,
     fontWeight = FontWeight.Medium,
     fontSize = 10.sp,
     lineHeight = 14.sp,
-    letterSpacing = 0.9.sp,
+    letterSpacing = 0.2.sp,
   ),
 )

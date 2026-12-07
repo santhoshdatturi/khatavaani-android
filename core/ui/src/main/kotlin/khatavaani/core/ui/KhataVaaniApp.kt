@@ -24,7 +24,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -50,12 +54,19 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Settings2
 import khatavaani.core.model.PartyType
 import khatavaani.core.mvi.ShellViewModel
+import khatavaani.core.mvi.VoiceEffect
+import khatavaani.core.mvi.VoiceIntent
+import khatavaani.core.mvi.VoiceViewModel
+import khatavaani.core.ui.common.toUserMessage
 import khatavaani.core.ui.components.BrandLogo
+import khatavaani.core.ui.components.TopToastHost
 import khatavaani.core.ui.history.HistoryScreen
 import khatavaani.core.ui.ledger.LedgerScreen
 import khatavaani.core.ui.ledger.PartyDetailScreen
 import khatavaani.core.ui.onboarding.OnboardingScreen
 import khatavaani.core.ui.settings.SettingsScreen
+import khatavaani.core.ui.voice.FloatingVoiceButton
+import khatavaani.core.ui.voice.VoiceReviewDialog
 import kotlinx.serialization.Serializable
 
 private sealed interface AppDest {
@@ -174,16 +185,39 @@ fun KhataVaaniApp(
 private fun MainNavigation(
   appNavController: NavController,
   shopTitle: String,
+  voiceViewModel: VoiceViewModel = hiltViewModel(),
 ) {
   val navController = rememberNavController()
   val navBackStackEntry by navController.currentBackStackEntryAsState()
   val currentDestination = navBackStackEntry?.destination
+  val voiceState by voiceViewModel.state.collectAsStateWithLifecycle()
+  val customers by voiceViewModel.customersFlow.collectAsStateWithLifecycle(emptyList())
+  val suppliers by voiceViewModel.suppliersFlow.collectAsStateWithLifecycle(emptyList())
+  var localVoiceToast by remember { mutableStateOf<String?>(null) }
+
+  LaunchedEffect(voiceViewModel) {
+    voiceViewModel.effects.collect { effect ->
+      when (effect) {
+        is VoiceEffect.NavigateToParty -> {
+          appNavController.navigate(AppDest.PartyDetail(effect.partyId, effect.partyType))
+        }
+      }
+    }
+  }
 
   val items = listOf(
     BottomNavItem("Ledger", Lucide.BookOpen, MainDest.Ledger),
     BottomNavItem("History", Lucide.History, MainDest.History),
     BottomNavItem("Preferences", Lucide.Settings2, MainDest.Settings),
   )
+
+  val activeVoiceToast = localVoiceToast
+    ?: voiceState.error?.toUserMessage()
+    ?: voiceState.serverMessage
+    ?: voiceState.toastMessage
+  val isVoiceError = localVoiceToast != null ||
+    voiceState.error != null ||
+    voiceState.serverMessage != null
 
   Scaffold(
     containerColor = MaterialTheme.colorScheme.background,
@@ -239,33 +273,99 @@ private fun MainNavigation(
       }
     },
   ) { innerPadding ->
-    NavHost(
-      navController = navController,
-      startDestination = MainDest.Ledger,
-      modifier = Modifier.padding(innerPadding),
-      enterTransition = tabEnterTransition,
-      exitTransition = tabExitTransition,
-      popEnterTransition = tabEnterTransition,
-      popExitTransition = tabExitTransition,
+    Box(
+      modifier = Modifier
+        .fillMaxSize()
+        .padding(innerPadding),
     ) {
-      composable<MainDest.Ledger> {
-        LedgerScreen(
-          onPartyClick = { party ->
-            appNavController.navigate(AppDest.PartyDetail(party.id, party.type))
-          },
-        )
+      NavHost(
+        navController = navController,
+        startDestination = MainDest.Ledger,
+        enterTransition = tabEnterTransition,
+        exitTransition = tabExitTransition,
+        popEnterTransition = tabEnterTransition,
+        popExitTransition = tabExitTransition,
+      ) {
+        composable<MainDest.Ledger> {
+          LedgerScreen(
+            onPartyClick = { party ->
+              appNavController.navigate(AppDest.PartyDetail(party.id, party.type))
+            },
+          )
+        }
+        composable<MainDest.History> {
+          HistoryScreen(
+            onPartyClick = { id, type ->
+              appNavController.navigate(AppDest.PartyDetail(id, type))
+            },
+          )
+        }
+        composable<MainDest.Settings> {
+          SettingsScreen()
+        }
       }
-      composable<MainDest.History> {
-        HistoryScreen(
-          onPartyClick = { id, type ->
-            appNavController.navigate(AppDest.PartyDetail(id, type))
-          },
-        )
-      }
-      composable<MainDest.Settings> {
-        SettingsScreen()
-      }
+
+      FloatingVoiceButton(
+        isProcessing = voiceState.isProcessing,
+        hasError = voiceState.error != null || voiceState.serverMessage != null,
+        onAudioCaptured = { bytes, mimeType, durationSeconds ->
+          voiceViewModel.onIntent(
+            VoiceIntent.SubmitAudio(
+              bytes = bytes,
+              mimeType = mimeType,
+              durationSeconds = durationSeconds,
+            ),
+          )
+        },
+        onPermissionDenied = {
+          localVoiceToast = "Microphone permission is required to record voice entries."
+        },
+        onRecorderError = { msg -> localVoiceToast = msg },
+        modifier = Modifier
+          .align(Alignment.BottomEnd)
+          .padding(16.dp),
+      )
+
+      TopToastHost(
+        message = activeVoiceToast,
+        isError = isVoiceError,
+        onDismiss = {
+          localVoiceToast = null
+          if (voiceState.error != null || voiceState.serverMessage != null) {
+            voiceViewModel.onIntent(VoiceIntent.DismissError)
+          } else {
+            voiceViewModel.onIntent(VoiceIntent.DismissToast)
+          }
+        },
+      )
     }
+  }
+
+  if (voiceState.parseResult != null) {
+    VoiceReviewDialog(
+      state = voiceState,
+      customers = customers,
+      suppliers = suppliers,
+      onConfirmSingle = { id, type, direction, rawAmount, note ->
+        voiceViewModel.onIntent(
+          VoiceIntent.ConfirmSingleTransaction(id, type, direction, rawAmount, note),
+        )
+      },
+      onConfirmBatch = { items ->
+        voiceViewModel.onIntent(VoiceIntent.ConfirmBatchTransactions(items))
+      },
+      onConfirmCreateParty = { type, name, phone, rawAliases ->
+        voiceViewModel.onIntent(VoiceIntent.ConfirmCreateParty(type, name, phone, rawAliases))
+      },
+      onUploadPartyPhoto = { bytes, filename, mimeType ->
+        voiceViewModel.onIntent(VoiceIntent.UploadPartyPhoto(bytes, filename, mimeType))
+      },
+      onClearPartyPhoto = { voiceViewModel.onIntent(VoiceIntent.ClearPartyPhoto) },
+      onOpenParty = { id, type ->
+        appNavController.navigate(AppDest.PartyDetail(id, type))
+      },
+      onDismiss = { voiceViewModel.onIntent(VoiceIntent.DismissReview) },
+    )
   }
 }
 

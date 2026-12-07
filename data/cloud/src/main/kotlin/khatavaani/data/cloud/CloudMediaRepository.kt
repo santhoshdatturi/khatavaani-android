@@ -28,21 +28,48 @@ class CloudMediaRepository @Inject constructor(
     bytes: ByteArray,
     filename: String,
     mimeType: String,
+  ): AppResult<SavedPhoto> = uploadMedia(
+    bytes = bytes,
+    filename = filename.ifBlank { "party-photo.jpg" },
+    mimeType = mimeType.ifBlank { "image/jpeg" },
+    scope = "uploads",
+  )
+
+  override suspend fun resolvePhotoUrl(fileId: String): AppResult<String> = resolveFileUrl(fileId)
+
+  override suspend fun saveAudioNote(
+    bytes: ByteArray,
+    filename: String,
+    mimeType: String,
+  ): AppResult<SavedPhoto> = uploadMedia(
+    bytes = bytes,
+    filename = filename.ifBlank { "voice-note.m4a" },
+    mimeType = mimeType.ifBlank { "audio/mp4" },
+    scope = "audio",
+  )
+
+  override suspend fun resolveAudioUrl(fileId: String): AppResult<String> = resolveFileUrl(fileId)
+
+  private suspend fun uploadMedia(
+    bytes: ByteArray,
+    filename: String,
+    mimeType: String,
+    scope: String,
   ): AppResult<SavedPhoto> = try {
     val upload = filesApi.createUploadUrl(
       FileUploadRequestDto(
-        filename = filename.ifBlank { "party-photo.jpg" },
-        mimeType = mimeType.ifBlank { "image/jpeg" },
-        scope = "uploads",
+        filename = filename,
+        mimeType = mimeType,
+        scope = scope,
       ),
     )
 
     val uploaded = withContext(Dispatchers.IO) {
-      val body = bytes.toRequestBody(mimeType.ifBlank { "image/jpeg" }.toMediaType())
+      val body = bytes.toRequestBody(mimeType.toMediaType())
       val request = Request.Builder()
         .url(upload.uploadUrl)
         .put(body)
-        .header("Content-Type", mimeType.ifBlank { "image/jpeg" })
+        .header("Content-Type", mimeType)
         .build()
       uploadClient.newCall(request).execute().use { response ->
         response.isSuccessful
@@ -71,7 +98,7 @@ class CloudMediaRepository @Inject constructor(
     AppResult.Failure(AppError.Unknown)
   }
 
-  override suspend fun resolvePhotoUrl(fileId: String): AppResult<String> = try {
+  private suspend fun resolveFileUrl(fileId: String): AppResult<String> = try {
     AppResult.Success(filesApi.getDownloadUrl(fileId).downloadUrl)
   } catch (e: HttpException) {
     val mapped = if (e.code() == 401 || e.code() == 403) AppError.Unauthorized else AppError.Unknown

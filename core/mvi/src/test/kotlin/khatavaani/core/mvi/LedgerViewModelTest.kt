@@ -103,6 +103,15 @@ class LedgerViewModelTest {
 
     override suspend fun resolvePhotoUrl(fileId: String): AppResult<String> =
       AppResult.Success("file:///tmp/photo.jpg")
+
+    override suspend fun saveAudioNote(
+      bytes: ByteArray,
+      filename: String,
+      mimeType: String,
+    ): AppResult<SavedPhoto> = AppResult.Success(SavedPhoto("audio-1", "file:///tmp/audio.m4a"))
+
+    override suspend fun resolveAudioUrl(fileId: String): AppResult<String> =
+      AppResult.Success("file:///tmp/audio.m4a")
   }
 
   @Test

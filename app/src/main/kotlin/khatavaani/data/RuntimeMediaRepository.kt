@@ -32,4 +32,14 @@ class RuntimeMediaRepository @Inject constructor(
 
   override suspend fun resolvePhotoUrl(fileId: String): AppResult<String> =
     delegateFor(appModeRepository.activeMode.first()).resolvePhotoUrl(fileId)
+
+  override suspend fun saveAudioNote(
+    bytes: ByteArray,
+    filename: String,
+    mimeType: String,
+  ): AppResult<SavedPhoto> =
+    delegateFor(appModeRepository.activeMode.first()).saveAudioNote(bytes, filename, mimeType)
+
+  override suspend fun resolveAudioUrl(fileId: String): AppResult<String> =
+    delegateFor(appModeRepository.activeMode.first()).resolveAudioUrl(fileId)
 }

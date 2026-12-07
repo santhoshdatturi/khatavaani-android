@@ -1,11 +1,13 @@
 package khatavaani.core.mvi
 
+import khatavaani.core.domain.MediaRepository
 import khatavaani.core.domain.TransactionRepository
 import khatavaani.core.model.AppResult
 import khatavaani.core.model.LedgerTransaction
 import khatavaani.core.model.NewTransactionInput
 import khatavaani.core.model.Party
 import khatavaani.core.model.PartyType
+import khatavaani.core.model.SavedPhoto
 import khatavaani.core.model.TransactionDirection
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -72,9 +74,19 @@ class HistoryViewModelTest {
     override suspend fun addTransaction(input: NewTransactionInput): AppResult<LedgerTransaction> = error("unused")
   }
 
+  private class FakeMediaRepo : MediaRepository {
+    override suspend fun savePartyPhoto(bytes: ByteArray, filename: String, mimeType: String): AppResult<SavedPhoto> =
+      error("unused")
+    override suspend fun resolvePhotoUrl(fileId: String): AppResult<String> = error("unused")
+    override suspend fun saveAudioNote(bytes: ByteArray, filename: String, mimeType: String): AppResult<SavedPhoto> =
+      error("unused")
+    override suspend fun resolveAudioUrl(fileId: String): AppResult<String> =
+      AppResult.Success("https://example.com/$fileId.m4a")
+  }
+
   @Test
   fun `filters history between all, customers, and suppliers`() = runTest(dispatcher) {
-    val vm = HistoryViewModel(FakeTransactionRepo())
+    val vm = HistoryViewModel(FakeTransactionRepo(), FakeMediaRepo())
     advanceUntilIdle()
     assertEquals(2, vm.state.value.transactions.size)
 

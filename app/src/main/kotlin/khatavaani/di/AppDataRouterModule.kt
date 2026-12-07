@@ -15,6 +15,7 @@ import khatavaani.core.domain.MediaRepository
 import khatavaani.core.domain.SettingsRepository
 import khatavaani.core.domain.SupplierRepository
 import khatavaani.core.domain.TransactionRepository
+import khatavaani.core.domain.VoiceRepository
 import khatavaani.data.DataStoreAppModeRepository
 import khatavaani.data.RuntimeAuthSessionRepository
 import khatavaani.data.RuntimeCapabilitiesProvider
@@ -23,6 +24,7 @@ import khatavaani.data.RuntimeMediaRepository
 import khatavaani.data.RuntimeSettingsRepository
 import khatavaani.data.RuntimeSupplierRepository
 import khatavaani.data.RuntimeTransactionRepository
+import khatavaani.data.RuntimeVoiceRepository
 import khatavaani.data.cloud.CloudConfig
 
 @Module
@@ -76,6 +78,12 @@ abstract class AppDataRouterModule {
   abstract fun bindTransactionRepository(
     impl: RuntimeTransactionRepository,
   ): TransactionRepository
+
+  @Binds
+  @Singleton
+  abstract fun bindVoiceRepository(
+    impl: RuntimeVoiceRepository,
+  ): VoiceRepository
 
   companion object {
     @Provides

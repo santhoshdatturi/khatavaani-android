@@ -16,6 +16,11 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.okhttp.OkHttp
+import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.serialization.kotlinx.json.json
 import javax.inject.Named
 import javax.inject.Singleton
 import khatavaani.core.domain.AuthSessionRepository
@@ -26,6 +31,7 @@ import khatavaani.core.domain.MediaRepository
 import khatavaani.core.domain.SettingsRepository
 import khatavaani.core.domain.SupplierRepository
 import khatavaani.core.domain.TransactionRepository
+import khatavaani.core.domain.VoiceRepository
 import khatavaani.data.local.KeyCipher
 import khatavaani.data.local.LocalAuthSessionRepository
 import khatavaani.data.local.LocalCapabilitiesProvider
@@ -34,10 +40,13 @@ import khatavaani.data.local.LocalMediaRepository
 import khatavaani.data.local.LocalSettingsRepository
 import khatavaani.data.local.LocalSupplierRepository
 import khatavaani.data.local.LocalTransactionRepository
+import khatavaani.data.local.LocalVoiceRepository
 import khatavaani.data.local.TinkKeyCipher
 import khatavaani.data.local.db.KhataVaaniDatabase
 import khatavaani.data.local.db.PartyDao
 import khatavaani.data.local.db.TransactionDao
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.json.Json
 
 private val Context.localSettingsDataStore: DataStore<Preferences> by preferencesDataStore(
   name = "khata_vaani_local_settings",
@@ -102,6 +111,13 @@ abstract class LocalDataModule {
 
   @Binds
   @Singleton
+  @LocalData
+  abstract fun bindVoiceRepository(
+    impl: LocalVoiceRepository,
+  ): VoiceRepository
+
+  @Binds
+  @Singleton
   abstract fun bindKeyCipher(
     impl: TinkKeyCipher,
   ): KeyCipher
@@ -139,6 +155,27 @@ abstract class LocalDataModule {
     @Provides
     fun provideTransactionDao(database: KhataVaaniDatabase): TransactionDao =
       database.transactionDao()
+
+    @OptIn(ExperimentalSerializationApi::class)
+    @Provides
+    @Singleton
+    @Named("gemini_http_client")
+    fun provideGeminiHttpClient(): HttpClient = HttpClient(OkHttp) {
+      install(HttpTimeout) {
+        connectTimeoutMillis = 15_000
+        requestTimeoutMillis = 30_000
+        socketTimeoutMillis = 30_000
+      }
+      install(ContentNegotiation) {
+        json(
+          Json {
+            ignoreUnknownKeys = true
+            explicitNulls = false
+            encodeDefaults = false
+          },
+        )
+      }
+    }
 
     @Provides
     @Singleton

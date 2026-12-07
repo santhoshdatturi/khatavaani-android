@@ -45,6 +45,8 @@ sealed interface PartyDetailIntent : UiIntent {
     val direction: TransactionDirection,
     val rawAmount: String,
     val note: String,
+    val audioBytes: ByteArray? = null,
+    val audioMimeType: String = "audio/mp4",
   ) : PartyDetailIntent
   data class UploadPartyPhoto(
     val bytes: ByteArray,
@@ -142,9 +144,25 @@ class PartyDetailViewModel @Inject constructor(
       return
     }
 
-    val trimmedNote = intent.note.trim().ifEmpty { null }
+    val audioBytes = intent.audioBytes
+    val trimmedNote = if (audioBytes != null && audioBytes.isNotEmpty()) {
+      null
+    } else {
+      intent.note.trim().ifEmpty { null }
+    }
     viewModelScope.launch {
       setState { copy(isSubmitting = true, error = null) }
+      val audioFileId = if (audioBytes != null && audioBytes.isNotEmpty()) {
+        when (val upload = mediaRepository.saveAudioNote(audioBytes, "voice-note.m4a", intent.audioMimeType)) {
+          is AppResult.Success -> upload.data.fileId
+          is AppResult.Failure -> {
+            setState { copy(isSubmitting = false, error = upload.error) }
+            return@launch
+          }
+        }
+      } else {
+        null
+      }
       val result = transactionRepository.addTransaction(
         NewTransactionInput(
           partyId = target.first,
@@ -152,6 +170,7 @@ class PartyDetailViewModel @Inject constructor(
           direction = intent.direction,
           amountPaise = paise,
           note = trimmedNote,
+          audioFileId = audioFileId,
           idempotencyKey = UUID.randomUUID().toString(),
         ),
       )
@@ -240,6 +259,9 @@ class PartyDetailViewModel @Inject constructor(
       }
     }
   }
+
+  suspend fun resolveAudioUrl(fileId: String): AppResult<String> =
+    mediaRepository.resolveAudioUrl(fileId)
 
   private fun parseRupeesToPaise(raw: String): Long? {
     if (raw.isEmpty()) return null

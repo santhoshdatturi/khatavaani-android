@@ -3,6 +3,7 @@ package khatavaani.core.mvi
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import khatavaani.core.domain.MediaRepository
 import khatavaani.core.domain.TransactionRepository
 import khatavaani.core.model.AppError
 import khatavaani.core.model.AppResult
@@ -34,6 +35,7 @@ sealed interface HistoryEffect : UiEffect
 @HiltViewModel
 class HistoryViewModel @Inject constructor(
   private val transactionRepository: TransactionRepository,
+  private val mediaRepository: MediaRepository,
 ) : MVIViewModel<HistoryState, HistoryIntent, HistoryEffect>(HistoryState()) {
 
   private val filterFlow = MutableStateFlow<PartyType?>(null)
@@ -62,6 +64,9 @@ class HistoryViewModel @Inject constructor(
       is HistoryIntent.DismissError -> setState { copy(error = null) }
     }
   }
+
+  suspend fun resolveAudioUrl(fileId: String): AppResult<String> =
+    mediaRepository.resolveAudioUrl(fileId)
 
   private fun refresh(filter: PartyType?) {
     viewModelScope.launch {

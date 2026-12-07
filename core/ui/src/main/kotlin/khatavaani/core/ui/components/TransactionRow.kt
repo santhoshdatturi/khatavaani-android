@@ -27,6 +27,7 @@ import com.composables.icons.lucide.ArrowUpRight
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Truck
 import com.composables.icons.lucide.Users
+import khatavaani.core.model.AppResult
 import khatavaani.core.model.LedgerTransaction
 import khatavaani.core.model.PartyType
 import khatavaani.core.model.TransactionDirection
@@ -40,6 +41,7 @@ fun TransactionRow(
   transaction: LedgerTransaction,
   showPartyInfo: Boolean,
   showPartyBadge: Boolean = false,
+  resolveAudioUrl: (suspend (String) -> AppResult<String>)? = null,
   onClick: (() -> Unit)? = null,
   modifier: Modifier = Modifier,
 ) {
@@ -173,6 +175,15 @@ fun TransactionRow(
             color = KhataVaaniTheme.colors.mutedForeground,
             maxLines = 1,
           )
+          transaction.audioFileId?.takeIf { it.isNotBlank() }?.let { audioId ->
+            if (resolveAudioUrl != null) {
+              VoiceNotePlayer(
+                fileId = audioId,
+                resolveAudioUrl = resolveAudioUrl,
+                modifier = Modifier.padding(top = 6.dp),
+              )
+            }
+          }
         }
       }
     }

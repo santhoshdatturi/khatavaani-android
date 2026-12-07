@@ -73,21 +73,21 @@
 
 ---
 
-## Feature 4: Voice-First Entry & Audio Note Playback
+## Feature 4: Voice-First Entry & Audio Note Playback [Done]
 
 **Goal:** Record multilingual voice commands, extract structured party/transaction entries, confirm & save, and play back audio notes.
 
-### 4.1 Shared (`:core:*`)
-- `:core:model`: `VoiceParseResult`, `VoiceEntryDraft`.
-- `:core:domain`: `VoiceRepository` (`parseVoiceCommand(audioFile, languageCode, partyId)`), `MediaRepository` (`resolveAudioUri(mediaKey)`).
-- `:core:ui`: `AudioRecorderController` (`MediaRecorder` AAC/M4A), floating voice recorder button + confirmation review sheet, and **Media3 ExoPlayer** playback controls in `HistoryScreen` / `PartyDetailScreen`.
+### 4.1 Shared (`:core:*`) [x]
+- `:core:model`: `VoiceAction`, `VoiceParseResult`, `VoiceBatchItemDraft`, `VoicePartyDetailsDraft`.
+- `:core:domain`: `VoiceRepository` (`parseGlobalVoice`, `parsePartyVoice`, `parsePartyFormVoice`), `MediaRepository` (`saveAudioNote`, `resolveAudioUrl`).
+- `:core:mvi` & `:core:ui`: `VoiceViewModel`, `AudioRecorderController` (`MediaRecorder` AAC/M4A), `FloatingVoiceButton` + `VoiceReviewDialog`, and **Media3 ExoPlayer** `VoiceNotePlayer` in `HistoryScreen` / `PartyDetailScreen`.
 
-### 4.2 Local (`:data:local`)
+### 4.2 Local (`:data:local`) [x]
 - Persist recorded audio files in `context.filesDir/audio/`.
-- Read existing parties/aliases from Room as prompt context, call **Gemini `generateContent` REST** via Ktor with the Tink-encrypted API key and structured JSON `responseSchema`, and resolve matched parties using `PartyFuzzyMatcher`.
+- Read existing parties/aliases from Room as prompt context, call **Gemini `generateContent` REST** via Ktor with the Tink-encrypted API key and structured JSON `responseMimeType`, and resolve matched parties using `PartyFuzzyMatcher`.
 
-### 4.3 Cloud (`:data:cloud`)
-- Multipart upload to `/v1/voice/...` and `/v1/files` (S3 presigned URL upload/download).
+### 4.3 Cloud (`:data:cloud`) [x]
+- Multipart upload to `/v1/voice`, `/v1/voice/customers/{id}`, `/v1/voice/suppliers/{id}`, `/v1/voice/party`, and `/v1/files` (S3 presigned URL upload/download).
 
 ---
 

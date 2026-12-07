@@ -115,6 +115,10 @@ class PartyDetailViewModelTest {
       AppResult.Success(SavedPhoto(fileId = "file-1", previewUrl = "https://example.com/photo.jpg"))
     override suspend fun resolvePhotoUrl(fileId: String): AppResult<String> =
       AppResult.Success("https://example.com/photo.jpg")
+    override suspend fun saveAudioNote(bytes: ByteArray, filename: String, mimeType: String): AppResult<SavedPhoto> =
+      AppResult.Success(SavedPhoto(fileId = "audio-1", previewUrl = "https://example.com/audio.m4a"))
+    override suspend fun resolveAudioUrl(fileId: String): AppResult<String> =
+      AppResult.Success("https://example.com/audio.m4a")
   }
 
   @Test

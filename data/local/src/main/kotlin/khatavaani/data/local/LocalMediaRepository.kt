@@ -22,6 +22,10 @@ class LocalMediaRepository @Inject constructor(
     if (!exists()) mkdirs()
   }
 
+  private fun audioDir(): File = File(context.filesDir, "audio").apply {
+    if (!exists()) mkdirs()
+  }
+
   override suspend fun savePartyPhoto(
     bytes: ByteArray,
     filename: String,
@@ -45,6 +49,36 @@ class LocalMediaRepository @Inject constructor(
 
   override suspend fun resolvePhotoUrl(fileId: String): AppResult<String> = withContext(Dispatchers.IO) {
     val file = File(photosDir(), fileId)
+    if (file.exists()) {
+      AppResult.Success(file.toURI().toString())
+    } else {
+      AppResult.Failure(AppError.StorageFailure)
+    }
+  }
+
+  override suspend fun saveAudioNote(
+    bytes: ByteArray,
+    filename: String,
+    mimeType: String,
+  ): AppResult<SavedPhoto> = withContext(Dispatchers.IO) {
+    try {
+      val ext = filename.substringAfterLast('.', "").takeIf { it.isNotBlank() } ?: "m4a"
+      val fileId = "${UUID.randomUUID()}.$ext"
+      val target = File(audioDir(), fileId)
+      target.writeBytes(bytes)
+      AppResult.Success(
+        SavedPhoto(
+          fileId = fileId,
+          previewUrl = target.toURI().toString(),
+        ),
+      )
+    } catch (e: Exception) {
+      AppResult.Failure(AppError.StorageFailure)
+    }
+  }
+
+  override suspend fun resolveAudioUrl(fileId: String): AppResult<String> = withContext(Dispatchers.IO) {
+    val file = File(audioDir(), fileId)
     if (file.exists()) {
       AppResult.Success(file.toURI().toString())
     } else {

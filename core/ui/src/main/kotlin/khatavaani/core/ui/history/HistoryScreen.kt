@@ -141,13 +141,14 @@ fun HistoryScreen(
         else -> {
           LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = 24.dp),
+            contentPadding = PaddingValues(bottom = 88.dp),
           ) {
             itemsIndexed(state.transactions, key = { _, tx -> tx.id }) { index, tx ->
               TransactionRow(
                 transaction = tx,
                 showPartyInfo = true,
                 showPartyBadge = state.selectedFilter == null,
+                resolveAudioUrl = { viewModel.resolveAudioUrl(it) },
                 onClick = { onPartyClick(tx.partyId, tx.partyType) },
               )
               if (index < state.transactions.lastIndex) {

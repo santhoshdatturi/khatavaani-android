@@ -15,6 +15,7 @@ import khatavaani.core.domain.MediaRepository
 import khatavaani.core.domain.SettingsRepository
 import khatavaani.core.domain.SupplierRepository
 import khatavaani.core.domain.TransactionRepository
+import khatavaani.core.domain.VoiceRepository
 import khatavaani.data.cloud.AuthTokenInterceptor
 import khatavaani.data.cloud.AuthTokenProvider
 import khatavaani.data.cloud.ClerkAuthTokenProvider
@@ -26,11 +27,13 @@ import khatavaani.data.cloud.CloudMediaRepository
 import khatavaani.data.cloud.CloudSettingsRepository
 import khatavaani.data.cloud.CloudSupplierRepository
 import khatavaani.data.cloud.CloudTransactionRepository
+import khatavaani.data.cloud.CloudVoiceRepository
 import khatavaani.data.cloud.api.CustomersApi
 import khatavaani.data.cloud.api.FilesApi
 import khatavaani.data.cloud.api.MeApi
 import khatavaani.data.cloud.api.SuppliersApi
 import khatavaani.data.cloud.api.TransactionsApi
+import khatavaani.data.cloud.api.VoiceApi
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -90,6 +93,13 @@ abstract class CloudDataModule {
   abstract fun bindTransactionRepository(
     impl: CloudTransactionRepository,
   ): TransactionRepository
+
+  @Binds
+  @Singleton
+  @CloudData
+  abstract fun bindVoiceRepository(
+    impl: CloudVoiceRepository,
+  ): VoiceRepository
 
   @Binds
   @Singleton
@@ -160,6 +170,11 @@ abstract class CloudDataModule {
     @Singleton
     fun provideTransactionsApi(retrofit: Retrofit): TransactionsApi =
       retrofit.create(TransactionsApi::class.java)
+
+    @Provides
+    @Singleton
+    fun provideVoiceApi(retrofit: Retrofit): VoiceApi =
+      retrofit.create(VoiceApi::class.java)
 
     @Provides
     @Singleton

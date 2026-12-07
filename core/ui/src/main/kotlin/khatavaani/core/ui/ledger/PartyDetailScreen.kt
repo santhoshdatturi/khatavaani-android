@@ -1,10 +1,13 @@
 package khatavaani.core.ui.ledger
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,9 +20,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -58,6 +63,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
@@ -68,10 +74,13 @@ import com.composables.icons.lucide.Camera
 import com.composables.icons.lucide.FileText
 import com.composables.icons.lucide.IndianRupee
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Mic
 import com.composables.icons.lucide.Pencil
 import com.composables.icons.lucide.Phone
 import com.composables.icons.lucide.ReceiptText
+import com.composables.icons.lucide.Square
 import com.composables.icons.lucide.Tag
+import com.composables.icons.lucide.Trash2
 import com.composables.icons.lucide.Truck
 import com.composables.icons.lucide.User
 import com.composables.icons.lucide.Users
@@ -81,13 +90,19 @@ import khatavaani.core.model.PartyType
 import khatavaani.core.model.TransactionDirection
 import khatavaani.core.mvi.PartyDetailIntent
 import khatavaani.core.mvi.PartyDetailViewModel
+import khatavaani.core.mvi.VoiceIntent
+import khatavaani.core.mvi.VoiceViewModel
 import khatavaani.core.ui.common.formatInr
 import khatavaani.core.ui.common.toUserMessage
+import khatavaani.core.ui.components.BalanceDisplay
 import khatavaani.core.ui.components.PartyAvatar
 import khatavaani.core.ui.components.TopToastHost
+import khatavaani.core.ui.components.TransactionFormDialog
 import khatavaani.core.ui.components.TransactionRow
 import khatavaani.core.ui.theme.FigtreeFontFamily
 import khatavaani.core.ui.theme.KhataVaaniTheme
+import khatavaani.core.ui.voice.FloatingVoiceButton
+import khatavaani.core.ui.voice.VoiceReviewDialog
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -96,11 +111,16 @@ fun PartyDetailScreen(
   partyType: PartyType,
   onBack: () -> Unit,
   viewModel: PartyDetailViewModel = hiltViewModel(),
+  voiceViewModel: VoiceViewModel = hiltViewModel(),
   modifier: Modifier = Modifier,
 ) {
   val state by viewModel.state.collectAsStateWithLifecycle()
+  val voiceState by voiceViewModel.state.collectAsStateWithLifecycle()
+  val customers by voiceViewModel.customersFlow.collectAsStateWithLifecycle(emptyList())
+  val suppliers by voiceViewModel.suppliersFlow.collectAsStateWithLifecycle(emptyList())
   var activeDirectionDialog by remember { mutableStateOf<TransactionDirection?>(null) }
   var showEditDialog by remember { mutableStateOf(false) }
+  var localVoiceToast by remember { mutableStateOf<String?>(null) }
 
   LaunchedEffect(partyId, partyType) {
     viewModel.onIntent(PartyDetailIntent.Load(partyId, partyType))
@@ -112,8 +132,13 @@ fun PartyDetailScreen(
   val partyLabel = if (isSupplier) "Supplier" else "Customer"
   val creditDirection = TransactionDirection.creditFor(partyType)
   val paymentDirection = TransactionDirection.paymentFor(partyType)
-  val activeToast = state.error?.toUserMessage() ?: state.toastMessage
-  val isToastError = state.error != null
+  val activeToast = localVoiceToast
+    ?: voiceState.error?.toUserMessage()
+    ?: voiceState.serverMessage
+    ?: voiceState.toastMessage
+    ?: state.error?.toUserMessage()
+    ?: state.toastMessage
+  val isToastError = localVoiceToast != null || voiceState.error != null || voiceState.serverMessage != null || state.error != null
 
   Box(modifier = modifier.fillMaxSize()) {
     Scaffold(
@@ -261,40 +286,12 @@ fun PartyDetailScreen(
             style = MaterialTheme.typography.bodySmall,
             color = KhataVaaniTheme.colors.mutedForeground,
           )
-          Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-          ) {
-            if (!isSupplier && isPositive) {
-              Icon(
-                imageVector = Lucide.ArrowDownLeft,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(18.dp),
-              )
-            } else if (isSupplier && isPositive) {
-              Icon(
-                imageVector = Lucide.ArrowUpRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.error,
-                modifier = Modifier.size(18.dp),
-              )
-            }
-            Text(
-              text = if (isNegative) "-${formatInr(balancePaise)}" else formatInr(balancePaise),
-              style = MaterialTheme.typography.titleLarge.copy(
-                fontFamily = FigtreeFontFamily,
-                fontFeatureSettings = "tnum",
-                fontWeight = FontWeight.Bold,
-                fontSize = 22.sp,
-              ),
-              color = if (isPositive || isNegative) {
-                MaterialTheme.colorScheme.onBackground
-              } else {
-                balanceColor
-              },
-            )
-          }
+          BalanceDisplay(
+            balancePaise = balancePaise,
+            partyType = partyType,
+            fontSize = 22.sp,
+            iconSize = 18.dp,
+          )
         }
       }
 
@@ -418,6 +415,7 @@ fun PartyDetailScreen(
               TransactionRow(
                 transaction = tx,
                 showPartyInfo = false,
+                resolveAudioUrl = { viewModel.resolveAudioUrl(it) },
               )
               if (index < state.transactions.lastIndex) {
                 HorizontalDivider(
@@ -432,11 +430,39 @@ fun PartyDetailScreen(
       }
     }
 
+    FloatingVoiceButton(
+      isProcessing = voiceState.isProcessing,
+      hasError = voiceState.error != null || voiceState.serverMessage != null,
+      onAudioCaptured = { bytes, mimeType, durationSeconds ->
+        voiceViewModel.onIntent(
+          VoiceIntent.SubmitAudio(
+            bytes = bytes,
+            mimeType = mimeType,
+            durationSeconds = durationSeconds,
+            scopedPartyId = partyId,
+            scopedPartyType = partyType,
+          ),
+        )
+      },
+      onPermissionDenied = {
+        localVoiceToast = "Microphone permission is required to record voice entries."
+      },
+      onRecorderError = { msg -> localVoiceToast = msg },
+      modifier = Modifier
+        .align(Alignment.BottomEnd)
+        .padding(end = 16.dp, bottom = 96.dp),
+    )
+
     TopToastHost(
       message = activeToast,
       isError = isToastError,
       onDismiss = {
-        if (state.error != null) {
+        localVoiceToast = null
+        if (voiceState.error != null || voiceState.serverMessage != null) {
+          voiceViewModel.onIntent(VoiceIntent.DismissError)
+        } else if (voiceState.toastMessage != null) {
+          voiceViewModel.onIntent(VoiceIntent.DismissToast)
+        } else if (state.error != null) {
           viewModel.onIntent(PartyDetailIntent.DismissError)
         } else {
           viewModel.onIntent(PartyDetailIntent.DismissToast)
@@ -445,13 +471,47 @@ fun PartyDetailScreen(
     )
   }
 
+  if (voiceState.parseResult != null) {
+    VoiceReviewDialog(
+      state = voiceState,
+      customers = customers,
+      suppliers = suppliers,
+      scopedParty = party,
+      onConfirmSingle = { id, type, direction, rawAmount, note ->
+        voiceViewModel.onIntent(
+          VoiceIntent.ConfirmSingleTransaction(id, type, direction, rawAmount, note),
+        )
+      },
+      onConfirmBatch = { items ->
+        voiceViewModel.onIntent(VoiceIntent.ConfirmBatchTransactions(items))
+      },
+      onConfirmCreateParty = { type, name, phone, rawAliases ->
+        voiceViewModel.onIntent(VoiceIntent.ConfirmCreateParty(type, name, phone, rawAliases))
+      },
+      onUploadPartyPhoto = { bytes, filename, mimeType ->
+        voiceViewModel.onIntent(VoiceIntent.UploadPartyPhoto(bytes, filename, mimeType))
+      },
+      onClearPartyPhoto = { voiceViewModel.onIntent(VoiceIntent.ClearPartyPhoto) },
+      onOpenParty = { _, _ -> },
+      onDismiss = { voiceViewModel.onIntent(VoiceIntent.DismissReview) },
+    )
+  }
+
   activeDirectionDialog?.let { direction ->
     TransactionFormDialog(
+      party = party,
       direction = direction,
       isSubmitting = state.isSubmitting,
       onDismiss = { activeDirectionDialog = null },
-      onConfirm = { amount, note ->
-        viewModel.onIntent(PartyDetailIntent.AddTransaction(direction, amount, note))
+      onConfirm = { chosenDirection, amount, note, audioBytes ->
+        viewModel.onIntent(
+          PartyDetailIntent.AddTransaction(
+            direction = chosenDirection,
+            rawAmount = amount,
+            note = note,
+            audioBytes = audioBytes,
+          ),
+        )
         activeDirectionDialog = null
       },
     )
@@ -478,154 +538,6 @@ fun PartyDetailScreen(
         showEditDialog = false
       },
     )
-  }
-}
-
-@Composable
-private fun TransactionFormDialog(
-  direction: TransactionDirection,
-  isSubmitting: Boolean,
-  onDismiss: () -> Unit,
-  onConfirm: (amount: String, note: String) -> Unit,
-) {
-  var amount by remember { mutableStateOf("") }
-  var note by remember { mutableStateOf("") }
-
-  val isCredit = direction.isCreditIncrease
-  val title = when (direction) {
-    TransactionDirection.CREDIT_GIVEN -> "Add credit"
-    TransactionDirection.CREDIT_RECEIVED -> "Add credit owed"
-    TransactionDirection.PAYMENT_RECEIVED, TransactionDirection.PAYMENT_MADE -> "Record payment"
-  }
-  val accentColor = if (isCredit) {
-    MaterialTheme.colorScheme.error
-  } else {
-    MaterialTheme.colorScheme.primary
-  }
-  val textFieldColors = OutlinedTextFieldDefaults.colors(
-    focusedBorderColor = MaterialTheme.colorScheme.primary,
-    unfocusedBorderColor = KhataVaaniTheme.colors.border,
-  )
-
-  Dialog(
-    onDismissRequest = onDismiss,
-    properties = DialogProperties(usePlatformDefaultWidth = false),
-  ) {
-    Surface(
-      modifier = Modifier
-        .fillMaxWidth()
-        .padding(horizontal = 20.dp),
-      shape = MaterialTheme.shapes.medium,
-      color = MaterialTheme.colorScheme.surface,
-      border = BorderStroke(1.dp, KhataVaaniTheme.colors.border),
-    ) {
-      Column(
-        modifier = Modifier.padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-      ) {
-        Row(
-          modifier = Modifier.fillMaxWidth(),
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-          Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-          ) {
-            Surface(
-              modifier = Modifier.size(36.dp),
-              shape = CircleShape,
-              color = accentColor.copy(alpha = 0.12f),
-            ) {
-              Box(contentAlignment = Alignment.Center) {
-                Icon(
-                  imageVector = if (isCredit) Lucide.ArrowUpRight else Lucide.ArrowDownLeft,
-                  contentDescription = null,
-                  tint = accentColor,
-                  modifier = Modifier.size(18.dp),
-                )
-              }
-            }
-            Text(
-              text = title,
-              style = MaterialTheme.typography.titleLarge,
-            )
-          }
-
-          IconButton(onClick = onDismiss) {
-            Icon(Lucide.X, contentDescription = "Close", modifier = Modifier.size(18.dp))
-          }
-        }
-
-        OutlinedTextField(
-          value = amount,
-          onValueChange = { amount = it },
-          label = { Text("Amount *") },
-          placeholder = { Text("250.00") },
-          leadingIcon = {
-            Icon(
-              imageVector = Lucide.IndianRupee,
-              contentDescription = null,
-              tint = KhataVaaniTheme.colors.mutedForeground,
-              modifier = Modifier.size(18.dp),
-            )
-          },
-          singleLine = true,
-          keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-          shape = MaterialTheme.shapes.medium,
-          colors = textFieldColors,
-          modifier = Modifier.fillMaxWidth(),
-        )
-
-        OutlinedTextField(
-          value = note,
-          onValueChange = { note = it },
-          label = { Text("Note") },
-          placeholder = { Text("Rice bags, part payment, etc.") },
-          leadingIcon = {
-            Icon(
-              imageVector = Lucide.FileText,
-              contentDescription = null,
-              tint = KhataVaaniTheme.colors.mutedForeground,
-              modifier = Modifier.size(18.dp),
-            )
-          },
-          singleLine = true,
-          shape = MaterialTheme.shapes.medium,
-          colors = textFieldColors,
-          modifier = Modifier.fillMaxWidth(),
-        )
-
-        Row(
-          modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.End,
-          verticalAlignment = Alignment.CenterVertically,
-        ) {
-          TextButton(onClick = onDismiss, enabled = !isSubmitting) {
-            Text("Cancel")
-          }
-          Spacer(modifier = Modifier.size(8.dp))
-          Button(
-            onClick = { onConfirm(amount, note) },
-            enabled = amount.isNotBlank() && !isSubmitting,
-            shape = MaterialTheme.shapes.medium,
-            modifier = Modifier.heightIn(min = 44.dp),
-          ) {
-            if (isSubmitting) {
-              CircularProgressIndicator(
-                modifier = Modifier.size(16.dp),
-                strokeWidth = 2.dp,
-                color = MaterialTheme.colorScheme.onPrimary,
-              )
-              Spacer(modifier = Modifier.size(8.dp))
-              Text("Saving")
-            } else {
-              Text("Save")
-            }
-          }
-        }
-      }
-    }
   }
 }
 
