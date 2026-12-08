@@ -18,7 +18,8 @@ class CloudCustomerRepository @Inject constructor(
 
   private val store = CloudPartyStore(PartyType.CUSTOMER)
 
-  override fun observeCustomers(query: String): Flow<List<Party>> = store.observe(query)
+  override fun observeCustomers(query: String): Flow<List<Party>> =
+    store.observe(query) { cleaned -> api.searchCustomers(cleaned) }
 
   override suspend fun refreshCustomers(): AppResult<Unit> =
     store.refresh { api.listCustomers() }

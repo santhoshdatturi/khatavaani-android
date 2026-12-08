@@ -29,7 +29,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
@@ -43,6 +42,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.composables.icons.lucide.ArrowDownLeft
+import com.composables.icons.lucide.ArrowLeftRight
 import com.composables.icons.lucide.ArrowUpRight
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.IndianRupee
@@ -216,23 +216,42 @@ fun BatchVoiceReviewDialog(
                     val selected = row.selectedParty
                     if (selected != null && !row.isPickingCandidate) {
                       PartyAvatar(name = selected.name, photoUrl = selected.photoUrl, size = 38.dp)
-                      Column(modifier = Modifier.weight(1f)) {
+                      Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                      ) {
                         Row(
                           verticalAlignment = Alignment.CenterVertically,
-                          horizontalArrangement = Arrangement.spacedBy(6.dp),
+                          horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                           Text(
                             text = selected.name,
                             style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
                           )
                           if (row.candidates.size > 1) {
-                            TextButton(
-                              onClick = { rows[index] = row.copy(isPickingCandidate = true) },
-                              enabled = !isSubmitting,
+                            Row(
+                              verticalAlignment = Alignment.CenterVertically,
+                              horizontalArrangement = Arrangement.spacedBy(3.dp),
+                              modifier = Modifier
+                                .clickable(enabled = !isSubmitting) {
+                                  rows[index] = row.copy(isPickingCandidate = true)
+                                }
+                                .padding(horizontal = 4.dp, vertical = 2.dp),
                             ) {
-                              Text("Switch", style = MaterialTheme.typography.labelSmall)
+                              Icon(
+                                imageVector = Lucide.ArrowLeftRight,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(12.dp),
+                              )
+                              Text(
+                                text = "Switch",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                              )
                             }
                           }
                         }

@@ -2,9 +2,7 @@ package khatavaani.core.domain
 
 import khatavaani.core.model.Party
 import khatavaani.core.model.PartyType
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -34,13 +32,5 @@ class PartyFuzzyMatcherTest {
     assertTrue(PartyFuzzyMatcher.matchesQuery(parties[0], "98765"))
     assertTrue(PartyFuzzyMatcher.matchesQuery(parties[0], "Ramsh"))
     assertFalse(PartyFuzzyMatcher.matchesQuery(parties[0], "Suresh"))
-  }
-
-  @Test
-  fun `findBestMatch prioritizes exact then substring then fuzzy`() {
-    assertEquals("1", PartyFuzzyMatcher.findBestMatch(parties, "Ramu Anna")?.id)
-    assertEquals("2", PartyFuzzyMatcher.findBestMatch(parties, "Milk")?.id)
-    assertEquals("1", PartyFuzzyMatcher.findBestMatch(parties, "Rmesh Kirana")?.id)
-    assertNull(PartyFuzzyMatcher.findBestMatch(parties, "Nonexistent Party"))
   }
 }

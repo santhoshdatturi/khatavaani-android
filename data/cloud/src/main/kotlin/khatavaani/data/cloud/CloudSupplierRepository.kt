@@ -18,7 +18,8 @@ class CloudSupplierRepository @Inject constructor(
 
   private val store = CloudPartyStore(PartyType.SUPPLIER)
 
-  override fun observeSuppliers(query: String): Flow<List<Party>> = store.observe(query)
+  override fun observeSuppliers(query: String): Flow<List<Party>> =
+    store.observe(query) { cleaned -> api.searchSuppliers(cleaned) }
 
   override suspend fun refreshSuppliers(): AppResult<Unit> =
     store.refresh { api.listSuppliers() }

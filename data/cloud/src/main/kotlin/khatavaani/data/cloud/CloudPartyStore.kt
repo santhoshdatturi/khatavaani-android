@@ -10,19 +10,39 @@ import khatavaani.core.model.PartyType
 import khatavaani.data.cloud.api.PartyCreateDto
 import khatavaani.data.cloud.api.PartyDto
 import khatavaani.data.cloud.api.PartyUpdateDto
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import retrofit2.HttpException
+
+private const val SEARCH_DEBOUNCE_MS = 250L
 
 internal class CloudPartyStore(
   private val type: PartyType,
 ) {
   private val state = MutableStateFlow<List<Party>>(emptyList())
 
-  fun observe(query: String): Flow<List<Party>> = state.map { list ->
-    val active = list.filter { !it.isArchived }
-    if (query.isBlank()) active else active.filter { PartyFuzzyMatcher.matchesQuery(it, query) }
+  fun observe(
+    query: String,
+    searchRemote: suspend (String) -> List<PartyDto>,
+  ): Flow<List<Party>> {
+    val trimmed = query.trim()
+    if (trimmed.isEmpty()) {
+      return state.map { list -> list.filter { !it.isArchived } }
+    }
+    return flow {
+      // Quick view from in-memory cache while debouncing; also acts as offline fallback
+      val localFallback = state.value.filter { !it.isArchived && PartyFuzzyMatcher.matchesQuery(it, trimmed) }
+      emit(localFallback)
+      delay(SEARCH_DEBOUNCE_MS)
+      runCatching {
+        searchRemote(trimmed).map { it.toDomain(type) }.filter { !it.isArchived }
+      }.onSuccess { remoteParties ->
+        emit(remoteParties)
+      }
+    }
   }
 
   suspend fun refresh(fetch: suspend () -> List<PartyDto>): AppResult<Unit> = try {

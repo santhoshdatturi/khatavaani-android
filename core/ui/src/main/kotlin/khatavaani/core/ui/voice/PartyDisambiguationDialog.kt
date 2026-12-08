@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -90,18 +89,52 @@ fun PartyDisambiguationDialog(
           verticalAlignment = Alignment.CenterVertically,
           horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-          Column(modifier = Modifier.weight(1f)) {
-            Text(
-              text = heading,
-              style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-            )
-            Text(
-              text = subtitle,
-              style = MaterialTheme.typography.bodySmall,
-              color = KhataVaaniTheme.colors.mutedForeground,
-              maxLines = 1,
-              overflow = TextOverflow.Ellipsis,
-            )
+          Row(
+            modifier = Modifier
+              .weight(1f)
+              .padding(end = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+          ) {
+            if (isMixed) {
+              Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+              ) {
+                Icon(
+                  imageVector = Lucide.Users,
+                  contentDescription = "Customers",
+                  tint = MaterialTheme.colorScheme.onSurface,
+                  modifier = Modifier.size(18.dp),
+                )
+                Icon(
+                  imageVector = Lucide.Truck,
+                  contentDescription = "Suppliers",
+                  tint = MaterialTheme.colorScheme.onSurface,
+                  modifier = Modifier.size(18.dp),
+                )
+              }
+            } else {
+              Icon(
+                imageVector = if (hasSuppliers && !hasCustomers) Lucide.Truck else Lucide.Users,
+                contentDescription = if (hasSuppliers && !hasCustomers) "Supplier" else "Customer",
+                tint = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(20.dp),
+              )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+              Text(
+                text = heading,
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+              )
+              Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = KhataVaaniTheme.colors.mutedForeground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+              )
+            }
           }
           IconButton(onClick = onDismiss) {
             Icon(Lucide.X, contentDescription = "Close dialog", modifier = Modifier.size(18.dp))
@@ -118,8 +151,6 @@ fun PartyDisambiguationDialog(
           verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
           items(candidates, key = { "${it.type.name}_${it.id}" }) { candidate ->
-            val isSupplier = candidate.type == PartyType.SUPPLIER
-
             Surface(
               modifier = Modifier
                 .fillMaxWidth()
@@ -144,42 +175,12 @@ fun PartyDisambiguationDialog(
                 ) {
                   PartyAvatar(name = candidate.name, photoUrl = candidate.photoUrl, size = 40.dp)
                   Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Row(
-                      verticalAlignment = Alignment.CenterVertically,
-                      horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                      Text(
-                        text = candidate.name,
-                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                      )
-                      if (isSearch) {
-                        Surface(
-                          shape = CircleShape,
-                          color = KhataVaaniTheme.colors.muted,
-                          border = BorderStroke(1.dp, KhataVaaniTheme.colors.border),
-                        ) {
-                          Row(
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(3.dp),
-                          ) {
-                            Icon(
-                              imageVector = if (isSupplier) Lucide.Truck else Lucide.Users,
-                              contentDescription = null,
-                              tint = KhataVaaniTheme.colors.mutedForeground,
-                              modifier = Modifier.size(10.dp),
-                            )
-                            Text(
-                              text = if (isSupplier) "Supplier" else "Customer",
-                              style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                              color = KhataVaaniTheme.colors.mutedForeground,
-                            )
-                          }
-                        }
-                      }
-                    }
+                    Text(
+                      text = candidate.name,
+                      style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp),
+                      maxLines = 1,
+                      overflow = TextOverflow.Ellipsis,
+                    )
                     Text(
                       text = candidate.phone?.takeIf { it.isNotBlank() }
                         ?: candidate.aliases.firstOrNull()

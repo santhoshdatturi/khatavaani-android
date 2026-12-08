@@ -3,7 +3,7 @@ package khatavaani.core.domain
 import khatavaani.core.model.Party
 
 /**
- * Pure Kotlin fuzzy matcher for resolving spoken or typed party queries against names, aliases, and phone numbers.
+ * Pure Kotlin matcher for filtering parties by typed search query across names, aliases, and phone numbers.
  */
 object PartyFuzzyMatcher {
 
@@ -37,40 +37,6 @@ object PartyFuzzyMatcher {
     return false
   }
 
-  fun findBestMatch(parties: List<Party>, rawQuery: String): Party? {
-    val query = normalize(rawQuery)
-    if (query.isEmpty()) return null
-
-    // 1. Exact name or alias match
-    parties.firstOrNull { party ->
-      normalize(party.name) == query || party.aliases.any { normalize(it) == query }
-    }?.let { return it }
-
-    // 2. Prefix or substring match
-    parties.firstOrNull { party ->
-      normalize(party.name).contains(query) || party.aliases.any { normalize(it).contains(query) }
-    }?.let { return it }
-
-    // 3. Closest Levenshtein match within threshold
-    var bestParty: Party? = null
-    var bestDistance = Int.MAX_VALUE
-    val threshold = maxDistanceFor(query.length)
-
-    for (party in parties) {
-      val candidates = listOf(party.name) + party.aliases
-      for (rawCandidate in candidates) {
-        val candidate = normalize(rawCandidate)
-        if (candidate.isEmpty()) continue
-        val dist = levenshtein(candidate, query)
-        if (dist <= threshold && dist < bestDistance) {
-          bestDistance = dist
-          bestParty = party
-        }
-      }
-    }
-    return bestParty
-  }
-
   private fun normalize(value: String): String =
     value.trim().lowercase().replace(Regex("\\s+"), " ")
 
@@ -79,7 +45,7 @@ object PartyFuzzyMatcher {
     else -> 2
   }
 
-  internal fun levenshtein(a: String, b: String): Int {
+  private fun levenshtein(a: String, b: String): Int {
     if (a == b) return 0
     if (a.isEmpty()) return b.length
     if (b.isEmpty()) return a.length

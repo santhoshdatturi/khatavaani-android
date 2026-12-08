@@ -11,6 +11,7 @@ import khatavaani.data.cloud.api.PartyCreateDto
 import khatavaani.data.cloud.api.PartyDto
 import khatavaani.data.cloud.api.PartyUpdateDto
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -28,11 +29,28 @@ class CloudLedgerRepositoryTest {
         outstandingBalance = "1250.50",
       ),
     )
+    var remoteOnlyCustomers = mutableListOf(
+      PartyDto(
+        id = "c-remote-99",
+        name = "Remote Kirana",
+        phone = "9000011111",
+        aliases = listOf("Highway Shop"),
+        outstandingBalance = "500.00",
+      ),
+    )
     var failure: Throwable? = null
 
     override suspend fun listCustomers(): List<PartyDto> {
       failure?.let { throw it }
       return customers
+    }
+
+    override suspend fun searchCustomers(query: String): List<PartyDto> {
+      failure?.let { throw it }
+      return (customers + remoteOnlyCustomers).filter {
+        it.name.contains(query, ignoreCase = true) ||
+          it.aliases.any { a -> a.contains(query, ignoreCase = true) }
+      }
     }
 
     override suspend fun createCustomer(payload: PartyCreateDto): PartyDto {
@@ -100,5 +118,24 @@ class CloudLedgerRepositoryTest {
 
     api.failure = IOException("offline")
     assertEquals(AppResult.Failure(AppError.NetworkUnavailable), repo.refreshCustomers())
+  }
+
+  @Test
+  fun `observeCustomers searches cloud first and falls back to in-memory cache when offline`() = runTest {
+    val api = FakeCustomersApi()
+    val repo = CloudCustomerRepository(api)
+    assertTrue(repo.refreshCustomers() is AppResult.Success)
+
+    // Remote-only customer not in initial listCustomers() is returned after cloud search
+    val emissions = repo.observeCustomers("Remote Kirana").toList()
+    assertEquals(2, emissions.size)
+    assertTrue(emissions[0].isEmpty())
+    assertEquals(listOf("c-remote-99"), emissions[1].map { it.id })
+
+    // When cloud search fails, in-memory cache fallback still returns local matches
+    api.failure = IOException("offline")
+    val offlineEmissions = repo.observeCustomers("Suresh").toList()
+    assertEquals(1, offlineEmissions.size)
+    assertEquals(listOf("c-1"), offlineEmissions[0].map { it.id })
   }
 }

@@ -38,6 +38,7 @@ media3 = "1.6.1"
 zxing = "3.5.3"
 vico = "2.1.2"
 lucideIcons = "2.2.1"
+fuzzywuzzy = "1.4.0"
 
 # Testing
 junit = "4.13.2"
@@ -111,6 +112,7 @@ coil-network-okhttp = { module = "io.coil-kt.coil3:coil-network-okhttp", version
 androidx-media3-exoplayer = { module = "androidx.media3:media3-exoplayer", version.ref = "media3" }
 zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
 vico-compose-m3 = { module = "com.patrykandpatrick.vico:compose-m3", version.ref = "vico" }
+fuzzywuzzy = { module = "me.xdrop:fuzzywuzzy", version.ref = "fuzzywuzzy" }
 
 # Testing
 junit = { module = "junit:junit", version.ref = "junit" }

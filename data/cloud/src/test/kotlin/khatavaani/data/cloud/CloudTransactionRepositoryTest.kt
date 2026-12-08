@@ -32,6 +32,7 @@ class CloudTransactionRepositoryTest {
     override suspend fun listCustomers(): List<PartyDto> = listOf(
       PartyDto(id = "c-1", name = "Suresh", outstandingBalance = balance),
     )
+    override suspend fun searchCustomers(query: String): List<PartyDto> = listCustomers()
     override suspend fun createCustomer(payload: PartyCreateDto): PartyDto = error("unused")
     override suspend fun updateCustomer(customerId: String, payload: PartyUpdateDto): PartyDto = error("unused")
     override suspend fun addCustomerAlias(customerId: String, payload: PartyAliasCreateDto): PartyDto = error("unused")
@@ -39,6 +40,7 @@ class CloudTransactionRepositoryTest {
 
   private class FakeSuppliersApi : SuppliersApi {
     override suspend fun listSuppliers(): List<PartyDto> = emptyList()
+    override suspend fun searchSuppliers(query: String): List<PartyDto> = emptyList()
     override suspend fun createSupplier(payload: PartyCreateDto): PartyDto = error("unused")
     override suspend fun updateSupplier(supplierId: String, payload: PartyUpdateDto): PartyDto = error("unused")
     override suspend fun addSupplierAlias(supplierId: String, payload: PartyAliasCreateDto): PartyDto = error("unused")
